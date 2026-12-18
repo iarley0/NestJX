@@ -262,3 +262,22 @@ it('can forward route misses to a framework without bypassing body limits', asyn
   expect(missing.body.toString()).toBe('/missing')
   expect((await send('/missing', Buffer.alloc(4))).status).toBe(413)
 })
+
+it('force-closes stuck handlers and releases their replies before a late settlement', async () => {
+  const entered = Promise.withResolvers<void>()
+  const slow = Promise.withResolvers<void>()
+  await start(async () => {
+    entered.resolve()
+    await slow.promise
+    return { status: 200 }
+  }, { shutdownTimeoutMs: 50 })
+  const response = expect(send('/items/stuck')).rejects.toThrow()
+  await entered.promise
+  try {
+    await running.stop()
+    await response
+    expect(running.metrics()).toMatchObject({ active: 0, callbacks: 0, connections: 0 })
+  } finally {
+    slow.resolve()
+  }
+})

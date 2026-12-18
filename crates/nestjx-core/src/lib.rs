@@ -10,6 +10,8 @@ pub struct Limits {
     pub max_concurrent_requests: usize,
     pub max_body_bytes: usize,
     pub request_timeout: Duration,
+    pub shutdown_timeout: Duration,
+    pub max_concurrent_streams: Option<u32>,
 }
 
 impl Default for Limits {
@@ -19,6 +21,8 @@ impl Default for Limits {
             max_concurrent_requests: 128,
             max_body_bytes: 1024 * 1024,
             request_timeout: Duration::from_secs(30),
+            shutdown_timeout: Duration::from_secs(30),
+            max_concurrent_streams: None,
         }
     }
 }
@@ -29,6 +33,8 @@ impl Limits {
             || self.max_concurrent_requests == 0
             || self.max_concurrent_requests > tokio::sync::Semaphore::MAX_PERMITS
             || self.request_timeout.is_zero()
+            || self.shutdown_timeout.is_zero()
+            || self.max_concurrent_streams == Some(0)
         {
             return Err(Error::InvalidLimits);
         }
@@ -40,6 +46,8 @@ impl Limits {
 pub enum Error {
     #[error("connection and request limits and timeout must be positive and within range")]
     InvalidLimits,
+    #[error("TLS configuration: {0}")]
+    Tls(String),
     #[error("invalid route: {0}")]
     Route(String),
     #[error("HTTP listener: {0}")]
@@ -104,6 +112,12 @@ mod tests {
             ..Limits::default()
         };
         assert!(limits.validate().is_ok());
+        limits.max_concurrent_streams = Some(0);
+        assert!(limits.validate().is_err());
+        limits.max_concurrent_streams = Some(1);
+        limits.shutdown_timeout = Duration::ZERO;
+        assert!(limits.validate().is_err());
+        limits.shutdown_timeout = Duration::from_secs(1);
         limits.max_concurrent_requests = usize::MAX;
         assert!(limits.validate().is_err());
         limits.max_concurrent_requests = 0;

@@ -22,3 +22,13 @@ it('requires a port in range, a handler, and unambiguous routes', async () => {
   server.setHandler(async () => ({ status: 204 }))
   await expect(server.listen()).rejects.toThrow('invalid route')
 })
+
+it('rejects incomplete PEM sources, invalid stream caps and shutdown deadlines', () => {
+  for (const tls of [null, {}, { cert: 'cert' }, { cert: { path: '' }, key: 'key' }]) {
+    expect(() => createServer({ tls } as never)).toThrow('tls')
+  }
+  for (const http2 of [null, 'true', [], { maxConcurrentStreams: 0 }, { maxConcurrentStreams: 2 ** 32 }]) {
+    expect(() => createServer({ http2 } as never)).toThrow('http2')
+  }
+  expect(() => createServer({ shutdownTimeoutMs: 0 })).toThrow('shutdownTimeoutMs')
+})

@@ -23,7 +23,7 @@ try {
 ## Request ownership
 
 1. Each listen call takes the registered handler and a snapshot of routes. The host
-   is an IP literal. Tokio owns the listener and Hyper HTTP/1.1 connections.
+   is an IP literal. Tokio owns the listener and Hyper HTTP/1.1 and optional HTTP/2 connections.
    Matchit selects a route by method and path, preferring static segments.
    Parameters stay URL-encoded and the raw query excludes the leading `?`.
 2. Rust assigns a per-server ID, checks the declared and streamed body sizes,
@@ -56,6 +56,6 @@ the life of the server. The `active` metric counts HTTP work.
 `callbacks` counts held JS permits, including requests waiting for a slot and
 late handlers. Read these counters through `adapter.metrics()` while listening.
 
-`stop()` closes the listener, disables keep-alive and drains connections for at
-most one more request timeout. Dropping the server tasks releases their callback
-references. The returned handle retains metrics and supports repeated stops.
+`stop()` closes the listener, disables keep-alive and sends HTTP/2 GOAWAY.
+After `shutdownTimeoutMs` (default 30,000), unfinished connections and streams
+are cancelled. The wrapper releases remaining replies and permits on stop. The returned handle retains metrics and supports repeated stops.

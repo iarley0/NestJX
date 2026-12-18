@@ -1,4 +1,4 @@
-# NestJS compatibility in v0.1.0
+# NestJS compatibility
 
 The matrix covers NestJS 12.7.2 and Node.js 24 on Linux x64. A passing row applies only to the behavior described. Run `bun run build` followed by `bun run test` from the workspace root.
 
@@ -23,7 +23,9 @@ The matrix covers NestJS 12.7.2 and Node.js 24 on Linux x64. A passing row appli
 | Shutdown hooks | Supported and tested | [Lifecycle] checks module destroy, before-shutdown and application shutdown order on app.close(). [E2E] checks in-flight draining and listener closure. OS signals were not exercised. |
 | Backpressure and deadlines | Supported and tested | [Stress] checks 413, 431, 503 and 504, disconnect recovery and single replies. [Native] checks stalled JS and late completion. |
 | Other Nest integration packages | Experimental | Test each dependency against the limited server and request objects. No general compatibility claim for third-party plugins. |
-| HTTP/2, native TLS, streaming | Planned | Future [roadmap](nestjx.md) items. The current transport buffers HTTP/1 responses. |
+| Native TLS | Supported and tested | [Transport] exercises trusted self-signed certificates with PEM files, strings and Buffers, HTTPS, and startup failures. Use adapter `tls` options. |
+| HTTP/2 | Supported and tested | [Transport] covers ALPN, prior-knowledge h2c, authority, guards, validation, exceptions, cookies and GOAWAY. [Rust HTTP] checks multiplexing, stream limits, shared permits, deadlines and forced shutdown. No Upgrade or server push. |
+| Streaming responses | Planned | HTTP/1.1 and HTTP/2 both buffer request and response bodies. |
 | Node server and socket APIs, WebSockets, SSE, static files, views, wildcard controller paths | Unsupported | [Adapter] checks representative failures. There is no Node listener or peer IP. |
 
 ## Authorization regression test
@@ -32,6 +34,8 @@ The [lifecycle test][Lifecycle] sends valid and invalid JSON to the same guarded
 
 [Lifecycle]: ../tests/compatibility/lifecycle.test.ts
 [E2E]: ../tests/e2e/nest.test.ts
+[Transport]: ../tests/e2e/transport.test.ts
+[Rust HTTP]: ../crates/nestjx-http/tests/server.rs
 [Stress]: ../tests/stress/http.test.ts
 [Native]: ../packages/native/test/http.test.ts
 [Adapter]: ../packages/platform-rust/test/adapter.test.ts

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — v0.5.0 Part 1
+
+- Added optional native TLS with rustls, PEM files or in-memory credentials, and ALPN for HTTP/1.1 and HTTP/2. See [configuration](docs/configuration.md).
+- Added opt-in HTTP/2 and prior-knowledge h2c with per-connection stream limits, shared request permits, body limits and timeouts.
+- Added a separate `shutdownTimeout` for HTTP/1.1 keep-alive shutdown and HTTP/2 GOAWAY, including forced cleanup of stalled requests.
+- Updated the native binding version to prevent an older addon from silently ignoring TLS. Rebuild the addon and wrapper together.
+
 ## v0.1.0-rc.1 (unpublished)
 
 ### Verified locally on Linux x64 GNU

@@ -1,6 +1,6 @@
 # NestJX
 
-NestJX is an independent, community-built HTTP platform for NestJS. It has no official affiliation with NestJS. Rust handles HTTP/1.1 connections, routing and resource limits; Node.js runs the official NestJS application through `@nestjx/platform-rust`. There is no Express or Fastify fallback.
+NestJX is an independent, community-built HTTP platform for NestJS. It has no official affiliation with NestJS. Rust handles HTTP/1.1, optional TLS and HTTP/2, routing and resource limits. Node.js runs the official NestJS application through `@nestjx/platform-rust`. There is no Express or Fastify fallback.
 
 **v0.1.0-rc.1 is unpublished.** The release addon and external tarball install passed locally on Linux x64 with glibc and musl. See [compatibility](docs/compatibility.md).
 
@@ -42,16 +42,28 @@ const app = await NestFactory.create(AppModule, new RustAdapter({
   maxConcurrentRequests: 128,
   maxBodySize: 1048576,
   requestTimeout: 30000,
+  shutdownTimeout: 30000,
 }))
 app.enableShutdownHooks()
 await app.listen(3000, '127.0.0.1')
 ```
 
+The default listener serves HTTP/1.1. For HTTPS with HTTP/2 negotiation, pass these options to `RustAdapter`.
+
+```ts
+new RustAdapter({
+  tls: { cert: { path: 'fullchain.pem' }, key: { path: 'key.pem' } },
+  http2: { maxConcurrentStreams: 100 },
+})
+```
+
+Both credentials also accept in-memory PEM strings or Buffers. Setting `http2: true` without TLS enables prior-knowledge h2c alongside HTTP/1.1. During `app.close()`, Rust stops accepting connections and drains requests and streams up to `shutdownTimeout` milliseconds.
+
 At 1,024 open TCP connections, `maxConnections` pauses new accepts. Idle keep-alive sockets count toward that limit. The independent `maxConcurrentRequests` default is **128**. A 129th simultaneous request receives **HTTP 503** if all request permits are occupied, even with spare sockets. Slow body reads and unsettled JS work both consume capacity. Raising only the connection limit cannot prevent these 503s.
 
 Tune connections for proxy and client reuse. Load test higher request limits only with CPU, memory and database pool headroom. Watch tail latency, 503s and `adapter.metrics()`. See [configuration](docs/configuration.md) for ranges, timeouts and the bounded Node-API queue.
 
-## Release verification
+## v0.1.0-rc.1 release verification
 
 | Status | Native targets |
 | --- | --- |

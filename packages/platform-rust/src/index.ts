@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import { Server as TlsServer } from 'node:tls'
 import type { AddressInfo } from 'node:net'
 import { type CorsOptions, type NestApplicationOptions, RequestMethod } from '@nestjs/common'
 import { type RequestHandler, SSE_METADATA } from '@nestjs/common/internal'
@@ -6,15 +7,16 @@ import { AbstractHttpAdapter } from '@nestjs/core'
 import { LegacyRouteConverter } from '@nestjs/core/internal'
 import cors from 'cors'
 import { pathToRegexp } from 'path-to-regexp'
-import { createServer, type Request, type RunningServer } from '@nestjx/native'
+import { createServer, transportOptions, type TransportOptions, type Request, type RunningServer } from '@nestjx/native'
 import { RustRequest, RustResponse } from './http.js'
 
 export { RustRequest, RustResponse }
 
-export interface RustAdapterOptions {
+export interface RustAdapterOptions extends TransportOptions {
   maxConnections?: number
   maxConcurrentRequests?: number
   requestTimeout?: number
+  shutdownTimeout?: number
   maxBodySize?: number
 }
 
@@ -27,7 +29,7 @@ function unsupported(feature: string): never {
   throw new Error(`RustAdapter does not support ${feature}`)
 }
 
-function serverHandle(events: EventEmitter, address: () => AddressInfo | null) {
+function serverHandle(events: EventEmitter, address: () => AddressInfo | null, secure: boolean) {
   // Nest probes these members while binding and resolving app.listen().
   return new Proxy(
     {
@@ -42,6 +44,10 @@ function serverHandle(events: EventEmitter, address: () => AddressInfo | null) {
       },
     },
     {
+      // Nest selects the scheme for app.getUrl() with instanceof tls.Server.
+      getPrototypeOf(target) {
+        return secure ? TlsServer.prototype : Reflect.getPrototypeOf(target)
+      },
       get(target, key, receiver) {
         if (typeof key === 'string' && key !== 'then' && !(key in target)) {
           unsupported(`net.Server.${key}. Use app.listen(), app.getUrl() and app.close()`)
@@ -80,9 +86,10 @@ export class RustAdapter extends AbstractHttpAdapter<
     if (!limits || typeof limits !== 'object' || Array.isArray(limits)) {
       throw new TypeError('RustAdapter options must be an object')
     }
-    this.limits = { ...limits }
+    this.limits = { ...limits, ...transportOptions(limits) }
     for (const [name, value] of Object.entries(this.limits)) {
-      if (!['maxConnections', 'maxConcurrentRequests', 'requestTimeout', 'maxBodySize'].includes(name)) {
+      if (name === 'tls' || name === 'http2') continue
+      if (!['maxConnections', 'maxConcurrentRequests', 'requestTimeout', 'shutdownTimeout', 'maxBodySize'].includes(name)) {
         throw new TypeError(`Unknown RustAdapter option: ${name}`)
       }
       const min = name === 'maxBodySize' ? 0 : 1
@@ -107,11 +114,11 @@ export class RustAdapter extends AbstractHttpAdapter<
       if (!this.running) return null
       const { host, port } = this.running
       return { address: host, port, family: host.includes(':') ? 'IPv6' : 'IPv4' }
-    })
+    }, !!this.limits.tls)
   }
 
   initHttpServer(options: NestApplicationOptions) {
-    if (options.httpsOptions) unsupported('HTTPS. Terminate TLS upstream.')
+    if (options.httpsOptions) unsupported('Nest httpsOptions. Use new RustAdapter({ tls: { cert, key } }) instead.')
     if (options.forceCloseConnections) unsupported('forceCloseConnections')
     if (options.return503OnClosing) unsupported('return503OnClosing')
   }
@@ -145,11 +152,11 @@ export class RustAdapter extends AbstractHttpAdapter<
   private async bind(port: string | number, host?: string) {
     if (typeof port === 'string' && !/^\d+$/.test(port))
       unsupported('Unix sockets. Supply a TCP port.')
-    const { maxConnections, maxConcurrentRequests, requestTimeout, maxBodySize } = this.limits
+    const { requestTimeout, shutdownTimeout, maxBodySize, ...options } = this.limits
     const server = createServer({
       dispatchUnmatched: true,
-      ...(maxConnections !== undefined && { maxConnections }),
-      ...(maxConcurrentRequests !== undefined && { maxConcurrentRequests }),
+      ...options,
+      ...(shutdownTimeout !== undefined && { shutdownTimeoutMs: shutdownTimeout }),
       ...(requestTimeout !== undefined && { requestTimeoutMs: requestTimeout }),
       ...(maxBodySize !== undefined && { maxBodyBytes: maxBodySize }),
     })

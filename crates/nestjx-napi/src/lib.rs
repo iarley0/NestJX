@@ -8,26 +8,33 @@ use bytes::Bytes;
 use http::{HeaderName, HeaderValue, StatusCode, header};
 use napi::{
     Error, Result, Status,
-    bindgen_prelude::{Buffer, BufferSlice},
+    bindgen_prelude::{Buffer, BufferSlice, FnArgs},
     threadsafe_function::ThreadsafeFunction,
 };
 use napi_derive::napi;
 use nestjx_core::{DispatchError, Limits, Metrics, Request, Response};
-use nestjx_http::Server;
+use nestjx_http::{Server, TlsConfig};
 use nestjx_router::Router;
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, oneshot};
 
 #[napi]
-pub const BINDING_VERSION: u32 = 1;
+pub const BINDING_VERSION: u32 = 2;
 
 #[napi(object)]
-#[derive(Debug)]
+#[expect(
+    missing_debug_implementations,
+    reason = "contains TLS private key material"
+)]
 pub struct Options {
     pub dispatch_unmatched: Option<bool>,
     pub max_connections: Option<u32>,
     pub max_concurrent_requests: Option<u32>,
     pub max_body_bytes: Option<u32>,
     pub request_timeout_ms: Option<u32>,
+    pub shutdown_timeout_ms: Option<u32>,
+    pub max_concurrent_streams: Option<u32>,
+    pub tls_cert: Option<Buffer>,
+    pub tls_key: Option<Buffer>,
 }
 
 #[napi(object)]
@@ -58,7 +65,6 @@ pub struct NativeRequest {
     pub params: HashMap<String, String>,
     pub headers: Vec<Header>,
     pub body: Buffer,
-    pub reply: Reply,
 }
 
 #[napi]
@@ -125,8 +131,8 @@ fn js_error(e: impl std::fmt::Display) -> Error {
 }
 
 const QUEUE_SIZE: usize = 128;
-type Handler =
-    ThreadsafeFunction<NativeRequest, (), NativeRequest, Status, false, false, QUEUE_SIZE>;
+type DispatchArgs = FnArgs<(NativeRequest, Reply)>;
+type Handler = ThreadsafeFunction<DispatchArgs, (), DispatchArgs, Status, false, false, QUEUE_SIZE>;
 
 async fn dispatch(
     handler: Arc<Handler>,
@@ -160,17 +166,20 @@ async fn dispatch(
             })
             .collect(),
         body: req.body.to_vec().into(),
-        reply: Reply {
-            pending: Some((tx, permit)),
-        },
     };
-    handler.call_async_catch(request).await.map_err(|e| {
-        if e.status == Status::QueueFull {
-            DispatchError::Busy
-        } else {
-            DispatchError::Handler
-        }
-    })?;
+    let reply = Reply {
+        pending: Some((tx, permit)),
+    };
+    handler
+        .call_async_catch((request, reply).into())
+        .await
+        .map_err(|e| {
+            if e.status == Status::QueueFull {
+                DispatchError::Busy
+            } else {
+                DispatchError::Handler
+            }
+        })?;
     drop(slot);
     rx.await.map_err(|_| DispatchError::Handler)
 }
@@ -232,7 +241,7 @@ pub async fn listen(
     port: u16,
     options: Options,
     routes: Vec<Route>,
-    #[napi(ts_arg_type = "(request: NativeRequest) => void")] handler: Handler,
+    #[napi(ts_arg_type = "(request: NativeRequest, reply: Reply) => void")] handler: Handler,
 ) -> Result<RunningServer> {
     let address = (host.parse::<std::net::IpAddr>().map_err(js_error)?, port).into();
     let mut router = Router::default();
@@ -257,13 +266,22 @@ pub async fn listen(
     if let Some(value) = options.request_timeout_ms {
         limits.request_timeout = Duration::from_millis(value.into());
     }
+    if let Some(value) = options.shutdown_timeout_ms {
+        limits.shutdown_timeout = Duration::from_millis(value.into());
+    }
+    limits.max_concurrent_streams = options.max_concurrent_streams;
     limits.validate().map_err(js_error)?;
+    let tls = match (options.tls_cert, options.tls_key) {
+        (Some(cert), Some(key)) => Some(TlsConfig::from_pem(&cert, &key).map_err(js_error)?),
+        (None, None) => None,
+        _ => return Err(Error::from_reason("Both tls.cert and tls.key are required")),
+    };
     let capacity = Arc::new(Semaphore::new(limits.max_concurrent_requests));
     let permits = capacity.clone();
     let queue =
         (limits.max_concurrent_requests > QUEUE_SIZE).then(|| Arc::new(Semaphore::new(QUEUE_SIZE)));
     let handler = Arc::new(handler);
-    let server = Server::bind(address, limits, router, move |req| {
+    let server = Server::bind_with_tls(address, limits, tls, router, move |req| {
         dispatch(handler.clone(), capacity.clone(), queue.clone(), req)
     })
     .await

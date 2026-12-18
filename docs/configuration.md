@@ -7,6 +7,8 @@ const adapter = new RustAdapter({
   maxConnections: 1024,
   maxConcurrentRequests: 128,
   requestTimeout: 30_000,
+  shutdownTimeout: 30_000,
+  http2: false,
   maxBodySize: 1_048_576,
 })
 ```
@@ -15,10 +17,41 @@ const adapter = new RustAdapter({
 | --- | --- | ---: | --- |
 | `maxConnections` | TCP connections | 1 | Accepted sockets, including idle keep-alive connections |
 | `maxConcurrentRequests` | requests | 1 | Both active HTTP work and outstanding JavaScript callbacks |
-| `requestTimeout` | milliseconds | 1 | Separate deadlines for reading headers and for collecting the body plus dispatch. Also bounds shutdown draining. |
+| `requestTimeout` | milliseconds | 1 | Separate deadlines for the TLS handshake, HTTP/1 headers or first HTTP/2 request, and each request's body plus dispatch. |
+| `shutdownTimeout` | milliseconds | 1 | Total time to drain accepted connections and streams before forced closure. |
 | `maxBodySize` | bytes | 0 | Declared and streamed request bodies. Zero accepts only empty bodies. |
 
-All four options require integers up to 4,294,967,295. Omit unused keys. Explicit `undefined`, `null`, numeric strings, fractions, `NaN`, infinity and values outside the range raise a `RangeError` naming the option. Unknown names and invalid options containers raise a `TypeError`. The constructor takes a snapshot, so subsequent changes to the input object have no effect. Convert environment strings explicitly before passing them in.
+All five numeric options require integers up to 4,294,967,295. Omit unused keys. Explicit `undefined`, `null`, numeric strings, fractions, `NaN`, infinity and values outside the range raise a `RangeError` naming the option. Unknown names and invalid options containers raise a `TypeError`. The constructor takes a snapshot, so subsequent changes to the input object have no effect. Convert environment strings explicitly before passing them in.
+
+## TLS and HTTP/2
+
+The default listener serves cleartext HTTP/1.1. Enable HTTPS and HTTP/2 together on one port with the following adapter options.
+
+```ts
+const adapter = new RustAdapter({
+  tls: {
+    cert: { path: '/run/secrets/fullchain.pem' },
+    key: { path: '/run/secrets/key.pem' },
+  },
+  http2: { maxConcurrentStreams: 64 },
+  shutdownTimeout: 10_000,
+})
+```
+
+Each of `tls.cert` and `tls.key` accepts a PEM string, a Buffer containing PEM, or `{ path: string }`. Supply the leaf certificate first, then intermediates, and a matching unencrypted private key. Relative paths resolve from the process working directory. File reads and rustls validation happen before binding. An unreadable file, malformed PEM or key mismatch rejects `app.listen()`. Restart the listener to pick up new files. Configure TLS on the adapter. Nest's Node-specific `httpsOptions` is unsupported.
+
+| `tls` | `http2` | Protocols |
+| --- | --- | --- |
+| omitted | omitted or false | HTTP/1.1 |
+| configured | omitted or false | HTTPS with HTTP/1.1 only |
+| configured | true or object | ALPN prefers `h2`, also offers `http/1.1`. Without ALPN the server uses HTTP/1.1. |
+| omitted | true or object | HTTP/1.1 and cleartext HTTP/2 by prior knowledge (h2c). HTTP/1.1 Upgrade is unsupported. |
+
+`http2: true` advertises 100 concurrent streams per connection. Set `http2.maxConcurrentStreams` to an integer from 1 to 4,294,967,295 to override it. All connections share the same request and callback limits. A stream that exceeds a body limit or request deadline gets its own 413 or 504 response. Other streams can continue.
+
+`app.close()` stops accepts, disables HTTP/1 keep-alive and sends HTTP/2 GOAWAY. The shutdown deadline covers all remaining work together. On expiry the server drops unfinished connections and replies. Already running JavaScript can still perform side effects. Give the process enough time for Nest hooks and the drain before terminating it.
+
+The lower-level `@nestjx/native` API uses the same `tls` and `http2` shapes, with `requestTimeoutMs`, `shutdownTimeoutMs` and `maxBodyBytes` for the corresponding adapter limits.
 
 ## Why a server with free connections can return 503
 

@@ -11,11 +11,15 @@ workspace = true
 http.workspace = true
 bytes.workspace = true
 http-body-util = "0.1.5"
-hyper = { version = "1.13.1", features = ["server", "http1"] }
-hyper-util = { version = "0.1.22", features = ["tokio"] }
+hyper = { version = "1.13.1", features = ["server", "http1", "http2"] }
+hyper-util = { version = "0.1.22", features = ["tokio", "server-auto"] }
 nestjx-core.workspace = true
 nestjx-router.workspace = true
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-rustls = { version = "0.26.6", default-features = false }
 tokio.workspace = true
 
 [dev-dependencies]
+h2 = "0.4.21"
+rcgen = "0.14.12"
 tokio = { workspace = true, features = ["io-util"] }

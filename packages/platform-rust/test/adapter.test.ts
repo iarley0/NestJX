@@ -22,7 +22,7 @@ it('validates adapter limits before starting a native listener', () => {
   for (const limits of [null, [], '10', false]) {
     expect(() => new RustAdapter(limits as never)).toThrow('RustAdapter options')
   }
-  for (const name of ['maxConnections', 'maxConcurrentRequests', 'requestTimeout', 'maxBodySize']) {
+  for (const name of ['maxConnections', 'maxConcurrentRequests', 'requestTimeout', 'shutdownTimeout', 'maxBodySize']) {
     for (const value of [-1, 1.5, Number.NaN, Infinity, 2 ** 32, '1', null, undefined, 0]) {
       if (name === 'maxBodySize' && value === 0) continue
       expect(() => new RustAdapter({ [name]: value })).toThrow(`Invalid RustAdapter option ${name}`)
