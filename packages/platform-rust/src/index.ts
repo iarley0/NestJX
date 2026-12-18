@@ -1,0 +1,347 @@
+import { EventEmitter } from 'node:events'
+import type { AddressInfo } from 'node:net'
+import { type CorsOptions, type NestApplicationOptions, RequestMethod } from '@nestjs/common'
+import { type RequestHandler, SSE_METADATA } from '@nestjs/common/internal'
+import { AbstractHttpAdapter } from '@nestjs/core'
+import { LegacyRouteConverter } from '@nestjs/core/internal'
+import cors from 'cors'
+import { pathToRegexp } from 'path-to-regexp'
+import { createServer, type Request, type RunningServer } from '@nestjx/native'
+import { RustRequest, RustResponse } from './http.js'
+
+export { RustRequest, RustResponse }
+
+export interface RustAdapterOptions {
+  maxConnections?: number
+  maxConcurrentRequests?: number
+  requestTimeout?: number
+  maxBodySize?: number
+}
+
+type Handler = RequestHandler<RustRequest, RustResponse>
+type Middleware = (req: RustRequest, res: RustResponse, next: (error?: unknown) => void) => unknown
+type ErrorHandler = (error: unknown, ...args: Parameters<Handler>) => unknown
+type ListenCallback = (error?: Error) => void
+
+function unsupported(feature: string): never {
+  throw new Error(`RustAdapter does not support ${feature}`)
+}
+
+function serverHandle(events: EventEmitter, address: () => AddressInfo | null) {
+  // Nest probes these members while binding and resolving app.listen().
+  return new Proxy(
+    {
+      address,
+      once(event: string, listener: ListenCallback) {
+        if (event !== 'error') unsupported(`server event "${event}"`)
+        events.once(event, listener)
+      },
+      removeListener(event: string, listener: ListenCallback) {
+        if (event !== 'error') unsupported(`server event "${event}"`)
+        events.removeListener(event, listener)
+      },
+    },
+    {
+      get(target, key, receiver) {
+        if (typeof key === 'string' && key !== 'then' && !(key in target)) {
+          unsupported(`net.Server.${key}. Use app.listen(), app.getUrl() and app.close()`)
+        }
+        return Reflect.get(target, key, receiver)
+      },
+    },
+  )
+}
+
+const methods = Object.values(RequestMethod).filter(
+  (value): value is string => typeof value === 'string' && value !== 'ALL',
+)
+
+function routeShape(path: string) {
+  return path.replace(/\{\w+\}/g, '{}')
+}
+
+export class RustAdapter extends AbstractHttpAdapter<
+  ReturnType<typeof serverHandle>,
+  RustRequest,
+  RustResponse
+> {
+  private readonly middleware: { path: RegExp; handle: Middleware }[] = []
+  private readonly routes = new Map<string, Map<string, Handler>>()
+  private readonly events = new EventEmitter()
+  private starting: Promise<RunningServer> | undefined
+  private running: RunningServer | undefined
+  private rawBody: boolean | undefined
+  private notFound?: Handler
+  private onError?: ErrorHandler
+  private readonly limits: RustAdapterOptions
+
+  constructor(limits: RustAdapterOptions = {}) {
+    super()
+    if (!limits || typeof limits !== 'object' || Array.isArray(limits)) {
+      throw new TypeError('RustAdapter options must be an object')
+    }
+    this.limits = { ...limits }
+    for (const [name, value] of Object.entries(this.limits)) {
+      if (!['maxConnections', 'maxConcurrentRequests', 'requestTimeout', 'maxBodySize'].includes(name)) {
+        throw new TypeError(`Unknown RustAdapter option: ${name}`)
+      }
+      const min = name === 'maxBodySize' ? 0 : 1
+      if (!Number.isInteger(value) || value < min || value > 0xffffffff) {
+        throw new RangeError(`Invalid RustAdapter option ${name}: expected an integer from ${min} to 4294967295`)
+      }
+    }
+    const verbs = Object.fromEntries(
+      [...methods, 'ALL'].map((method) => [
+        method.toLowerCase(),
+        (path: string | Handler, handler?: Handler) => {
+          for (const verb of method === 'ALL' ? methods : [method]) {
+            if (typeof path === 'function') this.register(verb, '/', path)
+            else if (handler) this.register(verb, path, handler)
+            else throw new TypeError('A route handler is required')
+          }
+        },
+      ]),
+    )
+    this.setInstance(verbs)
+    this.httpServer = serverHandle(this.events, () => {
+      if (!this.running) return null
+      const { host, port } = this.running
+      return { address: host, port, family: host.includes(':') ? 'IPv6' : 'IPv4' }
+    })
+  }
+
+  initHttpServer(options: NestApplicationOptions) {
+    if (options.httpsOptions) unsupported('HTTPS. Terminate TLS upstream.')
+    if (options.forceCloseConnections) unsupported('forceCloseConnections')
+    if (options.return503OnClosing) unsupported('return503OnClosing')
+  }
+
+  getType() {
+    return 'rust'
+  }
+  isRouteOrderSensitive() {
+    return false
+  }
+
+  normalizePath(path: string) {
+    if (!path.startsWith('/') || /[{}*?+#()[\]\\]/.test(path)) {
+      unsupported(`route "${path}". Use static segments and :name parameters.`)
+    }
+    const pattern = path.replace(/\/:([a-zA-Z_]\w*)(?=\/|$)/g, '/{$1}')
+    if (pattern.includes(':')) unsupported(`route "${path}". Use whole :name segments.`)
+    return pattern
+  }
+
+  private register(method: string, path: string, handler: Handler) {
+    if (this.starting) throw new Error('Register routes before listening')
+    if (Reflect.getMetadata(SSE_METADATA, handler)) unsupported('Server-Sent Events')
+    if (path.includes(':')) path = this.normalizePath(path)
+    const routes = this.routes.get(method) ?? new Map<string, Handler>()
+    if (routes.has(path)) throw new Error(`Duplicate route: ${method} ${path}`)
+    routes.set(path, handler)
+    this.routes.set(method, routes)
+  }
+
+  private async bind(port: string | number, host?: string) {
+    if (typeof port === 'string' && !/^\d+$/.test(port))
+      unsupported('Unix sockets. Supply a TCP port.')
+    const { maxConnections, maxConcurrentRequests, requestTimeout, maxBodySize } = this.limits
+    const server = createServer({
+      dispatchUnmatched: true,
+      ...(maxConnections !== undefined && { maxConnections }),
+      ...(maxConcurrentRequests !== undefined && { maxConcurrentRequests }),
+      ...(requestTimeout !== undefined && { requestTimeoutMs: requestTimeout }),
+      ...(maxBodySize !== undefined && { maxBodyBytes: maxBodySize }),
+    })
+    const headPaths = new Set(Array.from(this.routes.get('HEAD')?.keys() ?? [], routeShape))
+    for (const [method, routes] of this.routes) {
+      for (const path of routes.keys()) {
+        server.registerRoute({ method, path })
+        if (method === 'GET' && !headPaths.has(routeShape(path))) {
+          server.registerRoute({ method: 'HEAD', path })
+        }
+      }
+    }
+    server.setHandler((request) => this.dispatch(request))
+    this.running = await server.listen(Number(port), host)
+    return this.running
+  }
+
+  listen(port: string | number, host?: string | ListenCallback, callback?: ListenCallback) {
+    if (this.starting) throw new Error('RustAdapter is already listening')
+    const done = typeof host === 'function' ? host : callback
+    this.starting = this.bind(port, typeof host === 'string' ? host : undefined)
+    return this.starting.then(
+      () => done?.(),
+      (error) => {
+        this.starting = undefined
+        if (this.events.listenerCount('error')) this.events.emit('error', error)
+        if (done) done(error)
+        else throw error
+      },
+    )
+  }
+
+  metrics() {
+    return this.running?.metrics()
+  }
+
+  async close() {
+    const server = await this.starting
+    await server?.stop()
+    this.starting = undefined
+    this.running = undefined
+  }
+
+  private async dispatch(input: Request) {
+    const req = new RustRequest(input)
+    const res = new RustResponse()
+    const handler =
+      this.routes.get(input.method)?.get(input.route) ??
+      (input.method === 'HEAD' ? this.routes.get('GET')?.get(input.route) : undefined)
+    const next = (error?: unknown) => {
+      if (error) throw error
+      if (!this.notFound) return res.status(404).end()
+      return this.notFound(req, res, next)
+    }
+    let index = 0
+    const run = async (): Promise<void> => {
+      while (index < this.middleware.length) {
+        const layer = this.middleware[index++]
+        if (!layer?.path.test(input.path)) continue
+        const { handle } = layer
+        return new Promise<void>((resolve, reject) => {
+          let called = false
+          res.finished.then(() => resolve())
+          const advance = (error?: unknown) => {
+            if (called || res.headersSent) return
+            called = true
+            if (error) reject(error)
+            // Start downstream work inside the middleware's AsyncLocalStorage context.
+            else resolve(run())
+          }
+          Promise.resolve(handle(req, res, advance)).catch(reject)
+        })
+      }
+      if (handler) await handler(req, res, next)
+      else await next()
+    }
+    try {
+      req.parse(input, this.rawBody)
+      await run()
+    } catch (error) {
+      if (!this.onError) throw error
+      await this.onError(error, req, res, next)
+    }
+    return res.finished
+  }
+
+  registerParserMiddleware(_prefix?: string, rawBody = false) {
+    this.rawBody = rawBody
+  }
+  setNotFoundHandler(handler: Handler) {
+    this.notFound = handler
+  }
+  setErrorHandler(handler: ErrorHandler) {
+    this.onError = handler
+  }
+  getRequestMethod(req: RustRequest) {
+    return req.method
+  }
+  getRequestUrl(req: RustRequest) {
+    return req.url
+  }
+  getRequestHostname(req: RustRequest) {
+    return req.headers.host?.replace(/:\d+$/, '') ?? ''
+  }
+
+  status(res: RustResponse, code: number) {
+    return res.status(code)
+  }
+  reply(res: RustResponse, body: unknown, code?: number) {
+    if (code !== undefined) res.status(code)
+    return res.send(body)
+  }
+  end(res: RustResponse, message?: string) {
+    return res.end(message)
+  }
+  redirect(res: RustResponse, code: number, url: string) {
+    return res.status(code).setHeader('location', url).end()
+  }
+  isHeadersSent(res: RustResponse) {
+    return res.headersSent
+  }
+  getHeader(res: RustResponse, name: string) {
+    return res.getHeader(name)
+  }
+  setHeader(res: RustResponse, name: string, value: string | string[]) {
+    return res.setHeader(name, value)
+  }
+  appendHeader(res: RustResponse, name: string, value: string) {
+    return res.appendHeader(name, value)
+  }
+
+  use(path: string | Middleware, handler?: Middleware, ...extra: unknown[]) {
+    if (extra.length || (typeof path === 'function' && handler)) {
+      unsupported('multiple middleware per use() call')
+    }
+    if (typeof path === 'function') this.mount('/', path, false)
+    else if (typeof path === 'string' && handler) this.mount(path, handler, false)
+    else unsupported('middleware without a handler')
+    return this
+  }
+
+  private mount(path: string, handle: Middleware, end: boolean) {
+    if (this.starting) throw new Error('Register middleware before listening')
+    if (typeof handle !== 'function' || handle.length > 3) unsupported('error middleware')
+    const pattern = LegacyRouteConverter.tryConvert(
+      path.endsWith('/') ? path.slice(0, -1) || '/' : path,
+    )
+    const matcher =
+      pattern === '/' && !end ? /^\// : pathToRegexp(pattern, { end, sensitive: true }).regexp
+    this.middleware.push({ path: matcher, handle })
+  }
+  setOnRequestHook(): never {
+    return unsupported('request hooks')
+  }
+  setOnResponseHook(): never {
+    return unsupported('response hooks')
+  }
+  createMiddlewareFactory(method: RequestMethod) {
+    // Nest wraps method-specific callbacks, including GET middleware on HEAD.
+    return (path: string, callback: unknown) => {
+      const exact = path.endsWith('$')
+      this.mount(
+        exact ? path.slice(0, -1) : path,
+        callback as Middleware,
+        exact || methods.includes(RequestMethod[method] ?? ''),
+      )
+    }
+  }
+  enableCors(options: CorsOptions = {}) {
+    if (typeof options === 'function' || typeof options.origin === 'function') {
+      unsupported('dynamic CORS options')
+    }
+    if (options.origin === false) return
+    // Let Hyper frame the empty preflight response instead of cors setting Content-Length.
+    const apply = cors({ ...options, preflightContinue: true })
+    this.use((req, res, next) =>
+      apply(req, res, (error) => {
+        if (error || req.method !== 'OPTIONS' || options.preflightContinue) return next(error)
+        res.status(options.optionsSuccessStatus ?? 204).end()
+      }),
+    )
+  }
+  useStaticAssets(): never {
+    return unsupported('static assets')
+  }
+  setViewEngine(): never {
+    return unsupported('view engines')
+  }
+  render(): never {
+    return unsupported('template rendering')
+  }
+  applyVersionFilter(): never {
+    return unsupported('non-URI versioning')
+  }
+}

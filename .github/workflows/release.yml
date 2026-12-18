@@ -1,0 +1,79 @@
+name: Release candidate packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish verified tarballs with the rc tag after environment approval
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/ci.yml
+    with:
+      release: true
+
+  verify:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: npm-*
+          path: tarballs
+          merge-multiple: true
+      - name: Check all platform packages and wrappers before approval
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict')
+          const { execFileSync } = require('node:child_process')
+          const { readdirSync } = require('node:fs')
+          const { name, version, optionalDependencies } = require('./packages/native/package.json')
+          const expected = new Set([name, '@nestjx/platform-rust', ...Object.keys(optionalDependencies)])
+          assert.equal(expected.size, 9)
+          for (const file of readdirSync('tarballs')) {
+            const pkg = JSON.parse(execFileSync('tar', ['-xOf', 'tarballs/' + file, 'package/package.json']))
+            assert.ok(expected.delete(pkg.name), pkg.name)
+            assert.equal(pkg.version, version)
+            assert.equal(file, pkg.name.slice(1).replace('/', '-') + '-' + version + '.tgz')
+            if (pkg.name === name) assert.deepEqual(pkg.optionalDependencies, optionalDependencies)
+            if (pkg.name === '@nestjx/platform-rust') assert.equal(pkg.dependencies[name], version)
+            if (pkg.name in optionalDependencies) assert.equal(optionalDependencies[pkg.name], version)
+          }
+          assert.equal(expected.size, 0, [...expected].join(', '))
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-tarballs
+          path: tarballs/*.tgz
+          if-no-files-found: error
+
+  publish:
+    if: inputs.publish
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-tarballs
+          path: tarballs
+      - name: Publish platform binaries before wrappers using npm trusted publishing
+        run: |
+          for package in tarballs/nestjx-native-[a-z]*.tgz; do
+            npm publish --access public --tag rc "$package"
+          done
+          npm publish --access public --tag rc tarballs/nestjx-native-[0-9]*.tgz
+          npm publish --access public --tag rc tarballs/nestjx-platform-rust-*.tgz

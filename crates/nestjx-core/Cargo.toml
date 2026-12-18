@@ -1,0 +1,14 @@
+[package]
+name = "nestjx-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+http.workspace = true
+bytes.workspace = true
+thiserror.workspace = true
+tokio.workspace = true

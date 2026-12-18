@@ -1,0 +1,32 @@
+{
+  "name": "@nestjx/native",
+  "version": "0.1.0-rc.1",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/1arley/NestJX.git", "directory": "packages/native" },
+  "engines": { "node": ">=22" },
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "binding.d.ts"],
+  "optionalDependencies": {
+    "@nestjx/native-linux-x64-gnu": "0.1.0-rc.1",
+    "@nestjx/native-linux-arm64-gnu": "0.1.0-rc.1",
+    "@nestjx/native-linux-x64-musl": "0.1.0-rc.1",
+    "@nestjx/native-linux-arm64-musl": "0.1.0-rc.1",
+    "@nestjx/native-darwin-arm64": "0.1.0-rc.1",
+    "@nestjx/native-darwin-x64": "0.1.0-rc.1",
+    "@nestjx/native-win32-x64-msvc": "0.1.0-rc.1"
+  },
+  "napi": {
+    "binaryName": "nestjx",
+    "targets": ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl", "aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-pc-windows-msvc"]
+  },
+  "scripts": {
+    "build": "napi build --manifest-path ../../crates/nestjx-napi/Cargo.toml --output-dir . --dts binding.d.ts --platform --no-js && tsc -p tsconfig.build.json",
+    "build:release": "napi build --release --manifest-path ../../crates/nestjx-napi/Cargo.toml --output-dir . --dts binding.d.ts --platform --no-js && tsc -p tsconfig.build.json"
+  },
+  "devDependencies": {
+    "@napi-rs/cli": "3.12.0"
+  }
+}

@@ -1,0 +1,542 @@
+[
+  {
+    "stage": "control",
+    "iteration": 1,
+    "concurrency": 64,
+    "path": "/json",
+    "rps": 46307,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 7.52645
+  },
+  {
+    "stage": "control",
+    "iteration": 1,
+    "concurrency": 64,
+    "path": "/echo",
+    "rps": 36419,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 10.666182
+  },
+  {
+    "stage": "control",
+    "iteration": 1,
+    "concurrency": 64,
+    "path": "/exception",
+    "rps": 29963,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 5.190377000000001
+  },
+  {
+    "stage": "control",
+    "iteration": 1,
+    "concurrency": 256,
+    "path": "/json",
+    "rps": 32140,
+    "errors": 418099,
+    "timeouts": 0,
+    "p99Ms": 12.169448
+  },
+  {
+    "stage": "control",
+    "iteration": 1,
+    "concurrency": 256,
+    "path": "/echo",
+    "rps": 25513,
+    "errors": 430376,
+    "timeouts": 0,
+    "p99Ms": 18.080143
+  },
+  {
+    "stage": "control",
+    "iteration": 1,
+    "concurrency": 256,
+    "path": "/exception",
+    "rps": 21402,
+    "errors": 452416,
+    "timeouts": 0,
+    "p99Ms": 10.924572000000001
+  },
+  {
+    "stage": "control",
+    "iteration": 2,
+    "concurrency": 64,
+    "path": "/json",
+    "rps": 43928,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 9.472295
+  },
+  {
+    "stage": "control",
+    "iteration": 2,
+    "concurrency": 64,
+    "path": "/echo",
+    "rps": 36266,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 11.48146
+  },
+  {
+    "stage": "control",
+    "iteration": 2,
+    "concurrency": 64,
+    "path": "/exception",
+    "rps": 30563,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 4.577918
+  },
+  {
+    "stage": "control",
+    "iteration": 2,
+    "concurrency": 256,
+    "path": "/json",
+    "rps": 32291,
+    "errors": 420866,
+    "timeouts": 0,
+    "p99Ms": 13.040985999999998
+  },
+  {
+    "stage": "control",
+    "iteration": 2,
+    "concurrency": 256,
+    "path": "/echo",
+    "rps": 25698,
+    "errors": 422672,
+    "timeouts": 0,
+    "p99Ms": 19.51564
+  },
+  {
+    "stage": "control",
+    "iteration": 2,
+    "concurrency": 256,
+    "path": "/exception",
+    "rps": 22013,
+    "errors": 447497,
+    "timeouts": 0,
+    "p99Ms": 10.570763000000001
+  },
+  {
+    "stage": "control",
+    "iteration": 3,
+    "concurrency": 64,
+    "path": "/json",
+    "rps": 43030,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 9.618985
+  },
+  {
+    "stage": "control",
+    "iteration": 3,
+    "concurrency": 64,
+    "path": "/echo",
+    "rps": 36651,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 12.084859
+  },
+  {
+    "stage": "control",
+    "iteration": 3,
+    "concurrency": 64,
+    "path": "/exception",
+    "rps": 31292,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 4.723358
+  },
+  {
+    "stage": "control",
+    "iteration": 3,
+    "concurrency": 256,
+    "path": "/json",
+    "rps": 32658,
+    "errors": 417427,
+    "timeouts": 0,
+    "p99Ms": 13.104146
+  },
+  {
+    "stage": "control",
+    "iteration": 3,
+    "concurrency": 256,
+    "path": "/echo",
+    "rps": 25846,
+    "errors": 424655,
+    "timeouts": 0,
+    "p99Ms": 20.151778
+  },
+  {
+    "stage": "control",
+    "iteration": 3,
+    "concurrency": 256,
+    "path": "/exception",
+    "rps": 22247,
+    "errors": 446389,
+    "timeouts": 0,
+    "p99Ms": 10.756313
+  },
+  {
+    "stage": "queue",
+    "iteration": 1,
+    "concurrency": 64,
+    "path": "/json",
+    "rps": 43837,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 9.396505
+  },
+  {
+    "stage": "queue",
+    "iteration": 1,
+    "concurrency": 64,
+    "path": "/echo",
+    "rps": 37892,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 11.504601
+  },
+  {
+    "stage": "queue",
+    "iteration": 1,
+    "concurrency": 64,
+    "path": "/exception",
+    "rps": 31536,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 4.517799
+  },
+  {
+    "stage": "queue",
+    "iteration": 1,
+    "concurrency": 256,
+    "path": "/json",
+    "rps": 44293,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 13.534976
+  },
+  {
+    "stage": "queue",
+    "iteration": 1,
+    "concurrency": 256,
+    "path": "/echo",
+    "rps": 37000,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 17.507735999999998
+  },
+  {
+    "stage": "queue",
+    "iteration": 1,
+    "concurrency": 256,
+    "path": "/exception",
+    "rps": 31041,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 11.360721
+  },
+  {
+    "stage": "queue",
+    "iteration": 2,
+    "concurrency": 64,
+    "path": "/json",
+    "rps": 43508,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 9.543925999999999
+  },
+  {
+    "stage": "queue",
+    "iteration": 2,
+    "concurrency": 64,
+    "path": "/echo",
+    "rps": 36254,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 11.888239
+  },
+  {
+    "stage": "queue",
+    "iteration": 2,
+    "concurrency": 64,
+    "path": "/exception",
+    "rps": 29486,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 4.8964680000000005
+  },
+  {
+    "stage": "queue",
+    "iteration": 2,
+    "concurrency": 256,
+    "path": "/json",
+    "rps": 43148,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 13.837685
+  },
+  {
+    "stage": "queue",
+    "iteration": 2,
+    "concurrency": 256,
+    "path": "/echo",
+    "rps": 36252,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 18.519704
+  },
+  {
+    "stage": "queue",
+    "iteration": 2,
+    "concurrency": 256,
+    "path": "/exception",
+    "rps": 28902,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 12.855517
+  },
+  {
+    "stage": "queue",
+    "iteration": 3,
+    "concurrency": 64,
+    "path": "/json",
+    "rps": 46238,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 9.575685
+  },
+  {
+    "stage": "queue",
+    "iteration": 3,
+    "concurrency": 64,
+    "path": "/echo",
+    "rps": 38998,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 11.243482
+  },
+  {
+    "stage": "queue",
+    "iteration": 3,
+    "concurrency": 64,
+    "path": "/exception",
+    "rps": 31438,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 4.502279
+  },
+  {
+    "stage": "queue",
+    "iteration": 3,
+    "concurrency": 256,
+    "path": "/json",
+    "rps": 46187,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 13.494606
+  },
+  {
+    "stage": "queue",
+    "iteration": 3,
+    "concurrency": 256,
+    "path": "/echo",
+    "rps": 37920,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 17.841303999999997
+  },
+  {
+    "stage": "queue",
+    "iteration": 3,
+    "concurrency": 256,
+    "path": "/exception",
+    "rps": 31447,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 11.499281
+  },
+  {
+    "stage": "response",
+    "iteration": 1,
+    "concurrency": 64,
+    "path": "/json",
+    "rps": 47861,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 9.509046
+  },
+  {
+    "stage": "response",
+    "iteration": 1,
+    "concurrency": 64,
+    "path": "/echo",
+    "rps": 40847,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 11.550561
+  },
+  {
+    "stage": "response",
+    "iteration": 1,
+    "concurrency": 64,
+    "path": "/exception",
+    "rps": 32559,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 4.582469
+  },
+  {
+    "stage": "response",
+    "iteration": 1,
+    "concurrency": 256,
+    "path": "/json",
+    "rps": 48412,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 13.190877
+  },
+  {
+    "stage": "response",
+    "iteration": 1,
+    "concurrency": 256,
+    "path": "/echo",
+    "rps": 39500,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 17.646005
+  },
+  {
+    "stage": "response",
+    "iteration": 1,
+    "concurrency": 256,
+    "path": "/exception",
+    "rps": 32242,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 11.476930999999999
+  },
+  {
+    "stage": "response",
+    "iteration": 2,
+    "concurrency": 64,
+    "path": "/json",
+    "rps": 49485,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 9.367227
+  },
+  {
+    "stage": "response",
+    "iteration": 2,
+    "concurrency": 64,
+    "path": "/echo",
+    "rps": 40757,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 11.479122
+  },
+  {
+    "stage": "response",
+    "iteration": 2,
+    "concurrency": 64,
+    "path": "/exception",
+    "rps": 33715,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 4.914108000000001
+  },
+  {
+    "stage": "response",
+    "iteration": 2,
+    "concurrency": 256,
+    "path": "/json",
+    "rps": 47842,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 13.468466
+  },
+  {
+    "stage": "response",
+    "iteration": 2,
+    "concurrency": 256,
+    "path": "/echo",
+    "rps": 39716,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 17.707114999999998
+  },
+  {
+    "stage": "response",
+    "iteration": 2,
+    "concurrency": 256,
+    "path": "/exception",
+    "rps": 32834,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 11.659751
+  },
+  {
+    "stage": "response",
+    "iteration": 3,
+    "concurrency": 64,
+    "path": "/json",
+    "rps": 50376,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 9.317887
+  },
+  {
+    "stage": "response",
+    "iteration": 3,
+    "concurrency": 64,
+    "path": "/echo",
+    "rps": 43267,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 11.127362999999999
+  },
+  {
+    "stage": "response",
+    "iteration": 3,
+    "concurrency": 64,
+    "path": "/exception",
+    "rps": 35656,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 4.5059890000000005
+  },
+  {
+    "stage": "response",
+    "iteration": 3,
+    "concurrency": 256,
+    "path": "/json",
+    "rps": 51705,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 12.684049
+  },
+  {
+    "stage": "response",
+    "iteration": 3,
+    "concurrency": 256,
+    "path": "/echo",
+    "rps": 41883,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 16.968338
+  },
+  {
+    "stage": "response",
+    "iteration": 3,
+    "concurrency": 256,
+    "path": "/exception",
+    "rps": 34516,
+    "errors": 0,
+    "timeouts": 0,
+    "p99Ms": 10.599304
+  }
+]

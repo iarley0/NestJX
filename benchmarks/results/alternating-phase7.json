@@ -1,0 +1,482 @@
+[
+  {
+    "iteration": 1,
+    "stage": "baseline",
+    "path": "/json",
+    "concurrency": 64,
+    "elapsedMs": 10002.988752000001,
+    "success": 445167,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 44503.399037711926,
+    "p50Ms": 1.2466160000000002,
+    "p95Ms": 2.072113,
+    "p99Ms": 9.632139,
+    "statusCodeDistribution": {
+      "200": 445167
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 1,
+    "stage": "baseline",
+    "path": "/echo",
+    "concurrency": 64,
+    "elapsedMs": 10002.456606000002,
+    "success": 378233,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 37814.01058747067,
+    "p50Ms": 1.482405,
+    "p95Ms": 2.1973230000000004,
+    "p99Ms": 11.463033,
+    "statusCodeDistribution": {
+      "201": 378233
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 1,
+    "stage": "baseline",
+    "path": "/exception",
+    "concurrency": 64,
+    "elapsedMs": 10003.216435,
+    "success": 303372,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 30327.445374323743,
+    "p50Ms": 2.038153,
+    "p95Ms": 2.467692,
+    "p99Ms": 4.541754999999999,
+    "statusCodeDistribution": {
+      "400": 303372
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 1,
+    "stage": "optimized",
+    "path": "/json",
+    "concurrency": 64,
+    "elapsedMs": 10002.510479999999,
+    "success": 510969,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 51084.07544502768,
+    "p50Ms": 1.0389760000000001,
+    "p95Ms": 2.0112340000000004,
+    "p99Ms": 9.20764,
+    "statusCodeDistribution": {
+      "200": 510969
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 1,
+    "stage": "optimized",
+    "path": "/echo",
+    "concurrency": 64,
+    "elapsedMs": 10003.905948,
+    "success": 424044,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 42387.84352873446,
+    "p50Ms": 1.271975,
+    "p95Ms": 2.006424,
+    "p99Ms": 11.256834,
+    "statusCodeDistribution": {
+      "201": 424044
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 1,
+    "stage": "optimized",
+    "path": "/exception",
+    "concurrency": 64,
+    "elapsedMs": 10003.209022000001,
+    "success": 360133,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 36001.74696019663,
+    "p50Ms": 1.7058740000000001,
+    "p95Ms": 1.843693,
+    "p99Ms": 4.395176,
+    "statusCodeDistribution": {
+      "400": 360133
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 2,
+    "stage": "optimized",
+    "path": "/json",
+    "concurrency": 64,
+    "elapsedMs": 10003.217286,
+    "success": 527271,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 52710.14163992438,
+    "p50Ms": 1.0202959999999999,
+    "p95Ms": 1.754194,
+    "p99Ms": 7.499756,
+    "statusCodeDistribution": {
+      "200": 527271
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 2,
+    "stage": "optimized",
+    "path": "/echo",
+    "concurrency": 64,
+    "elapsedMs": 10002.324201000001,
+    "success": 427000,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 42690.07796780971,
+    "p50Ms": 1.292136,
+    "p95Ms": 1.9509530000000002,
+    "p99Ms": 10.979664999999999,
+    "statusCodeDistribution": {
+      "201": 427000
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 2,
+    "stage": "optimized",
+    "path": "/exception",
+    "concurrency": 64,
+    "elapsedMs": 10002.987342999999,
+    "success": 348775,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 34867.08400606641,
+    "p50Ms": 1.739485,
+    "p95Ms": 2.1053729999999997,
+    "p99Ms": 5.211882999999999,
+    "statusCodeDistribution": {
+      "400": 348775
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 2,
+    "stage": "baseline",
+    "path": "/json",
+    "concurrency": 64,
+    "elapsedMs": 10002.879856,
+    "success": 451310,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 45118.00666378013,
+    "p50Ms": 1.205467,
+    "p95Ms": 2.042684,
+    "p99Ms": 9.520268999999999,
+    "statusCodeDistribution": {
+      "200": 451310
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 2,
+    "stage": "baseline",
+    "path": "/echo",
+    "concurrency": 64,
+    "elapsedMs": 10002.682851,
+    "success": 375881,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 37578.01837758177,
+    "p50Ms": 1.481215,
+    "p95Ms": 2.164983,
+    "p99Ms": 11.530892,
+    "statusCodeDistribution": {
+      "201": 375881
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 2,
+    "stage": "baseline",
+    "path": "/exception",
+    "concurrency": 64,
+    "elapsedMs": 10003.579671000001,
+    "success": 298290,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 29818.326020307653,
+    "p50Ms": 2.065963,
+    "p95Ms": 2.6017010000000003,
+    "p99Ms": 4.726165,
+    "statusCodeDistribution": {
+      "400": 298290
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 3,
+    "stage": "baseline",
+    "path": "/json",
+    "concurrency": 64,
+    "elapsedMs": 10002.604178,
+    "success": 463331,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 46321.03717740454,
+    "p50Ms": 1.176147,
+    "p95Ms": 2.175043,
+    "p99Ms": 7.3734660000000005,
+    "statusCodeDistribution": {
+      "200": 463331
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 3,
+    "stage": "baseline",
+    "path": "/echo",
+    "concurrency": 64,
+    "elapsedMs": 10003.258241,
+    "success": 367836,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 36771.61892035973,
+    "p50Ms": 1.536605,
+    "p95Ms": 2.235013,
+    "p99Ms": 11.262734,
+    "statusCodeDistribution": {
+      "201": 367836
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 3,
+    "stage": "baseline",
+    "path": "/exception",
+    "concurrency": 64,
+    "elapsedMs": 10003.288584,
+    "success": 299157,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 29905.86520501806,
+    "p50Ms": 2.033283,
+    "p95Ms": 2.5270010000000003,
+    "p99Ms": 5.424392,
+    "statusCodeDistribution": {
+      "400": 299157
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 3,
+    "stage": "optimized",
+    "path": "/json",
+    "concurrency": 64,
+    "elapsedMs": 10003.07215,
+    "success": 508319,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 50816.28847393648,
+    "p50Ms": 1.0437269999999998,
+    "p95Ms": 1.891144,
+    "p99Ms": 9.32654,
+    "statusCodeDistribution": {
+      "200": 508319
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 3,
+    "stage": "optimized",
+    "path": "/echo",
+    "concurrency": 64,
+    "elapsedMs": 10002.513245999999,
+    "success": 423155,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 42304.86774603568,
+    "p50Ms": 1.269846,
+    "p95Ms": 2.064383,
+    "p99Ms": 11.745992000000001,
+    "statusCodeDistribution": {
+      "201": 423155
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 3,
+    "stage": "optimized",
+    "path": "/exception",
+    "concurrency": 64,
+    "elapsedMs": 10003.330048,
+    "success": 351159,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 35104.210129526655,
+    "p50Ms": 1.746745,
+    "p95Ms": 1.9903730000000002,
+    "p99Ms": 4.527875,
+    "statusCodeDistribution": {
+      "400": 351159
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 4,
+    "stage": "optimized",
+    "path": "/json",
+    "concurrency": 64,
+    "elapsedMs": 10003.058923999999,
+    "success": 491599,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 49144.86695869832,
+    "p50Ms": 1.0923370000000001,
+    "p95Ms": 1.9831229999999997,
+    "p99Ms": 9.40852,
+    "statusCodeDistribution": {
+      "200": 491599
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 4,
+    "stage": "optimized",
+    "path": "/echo",
+    "concurrency": 64,
+    "elapsedMs": 10002.721230000001,
+    "success": 418357,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 41824.31864093847,
+    "p50Ms": 1.300025,
+    "p95Ms": 1.9958829999999999,
+    "p99Ms": 11.678013,
+    "statusCodeDistribution": {
+      "201": 418357
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 4,
+    "stage": "optimized",
+    "path": "/exception",
+    "concurrency": 64,
+    "elapsedMs": 10003.444603,
+    "success": 339061,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 33894.4247162939,
+    "p50Ms": 1.8193739999999998,
+    "p95Ms": 2.042924,
+    "p99Ms": 4.5203750000000005,
+    "statusCodeDistribution": {
+      "400": 339061
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 4,
+    "stage": "baseline",
+    "path": "/json",
+    "concurrency": 64,
+    "elapsedMs": 10002.747919000001,
+    "success": 439580,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 43945.92401604237,
+    "p50Ms": 1.245196,
+    "p95Ms": 2.0631429999999997,
+    "p99Ms": 9.606519,
+    "statusCodeDistribution": {
+      "200": 439580
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 4,
+    "stage": "baseline",
+    "path": "/echo",
+    "concurrency": 64,
+    "elapsedMs": 10002.421396000002,
+    "success": 378003,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 37791.14926623313,
+    "p50Ms": 1.486685,
+    "p95Ms": 2.063314,
+    "p99Ms": 11.716982000000002,
+    "statusCodeDistribution": {
+      "201": 378003
+    },
+    "errorDistribution": {}
+  },
+  {
+    "iteration": 4,
+    "stage": "baseline",
+    "path": "/exception",
+    "concurrency": 64,
+    "elapsedMs": 10003.618979,
+    "success": 304504,
+    "errors": 0,
+    "timeouts": 0,
+    "errorRate": 0,
+    "timeoutRate": 0,
+    "rps": 30439.38405083471,
+    "p50Ms": 2.021953,
+    "p95Ms": 2.160733,
+    "p99Ms": 4.7252149999999995,
+    "statusCodeDistribution": {
+      "400": 304504
+    },
+    "errorDistribution": {}
+  }
+]

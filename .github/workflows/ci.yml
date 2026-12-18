@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.platform.name }} / Node ${{ matrix.node }}
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+        platform:
+          - { name: linux-x64-gnu, os: ubuntu-24.04 }
+          - { name: linux-arm64-gnu, os: ubuntu-24.04-arm }
+          - { name: linux-x64-musl, os: ubuntu-24.04, alpine: true }
+          - { name: linux-arm64-musl, os: ubuntu-24.04-arm, alpine: true }
+          - { name: darwin-arm64, os: macos-15 }
+          - { name: darwin-x64, os: macos-15-intel }
+          - { name: win32-x64-msvc, os: windows-2025 }
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - if: ${{ !matrix.platform.alpine }}
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - if: ${{ !matrix.platform.alpine }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - if: ${{ !matrix.platform.alpine }}
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - if: matrix.platform.name == 'linux-x64-gnu' && matrix.node == 24
+        run: |
+          docker compose -f examples/postgres-api/docker-compose.yml up -d --wait
+          echo "POSTGRES_URL=postgres://nestjx:nestjx@127.0.0.1:5432/nestjx" >> "$GITHUB_ENV"
+      - if: ${{ !matrix.platform.alpine }}
+        shell: bash
+        run: bash scripts/ci.sh
+      - if: matrix.platform.alpine
+        name: Build and exercise the addon under musl
+        run: |
+          docker build -t nestjx-ci - <<'DOCKER'
+          FROM node:${{ matrix.node }}-alpine AS node
+          FROM rust:alpine
+          COPY --from=node /usr/local/ /usr/local/
+          COPY --from=oven/bun:1.4.5-alpine /usr/local/bin/bun /usr/local/bin/
+          RUN apk add --no-cache bash build-base clang tar && rustup component add rustfmt clippy
+          ENV RUSTFLAGS="-C target-feature=-crt-static"
+          DOCKER
+          docker run --rm -v "$PWD:/repo" -w /repo nestjx-ci bash scripts/ci.sh
+      - if: inputs.release && matrix.node == 24
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-${{ matrix.platform.name }}
+          path: tarballs/nestjx-native-${{ matrix.platform.name }}-*.tgz
+          if-no-files-found: error
+      - if: inputs.release && matrix.node == 24 && matrix.platform.name == 'linux-x64-gnu'
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-wrappers
+          path: |
+            tarballs/nestjx-native-0*.tgz
+            tarballs/nestjx-platform-rust-*.tgz
+          if-no-files-found: error

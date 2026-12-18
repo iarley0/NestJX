@@ -1,0 +1,39 @@
+{
+  "name": "nestjx",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "scripts": {
+    "build": "bun run --cwd packages/native build && bun run --cwd packages/platform-rust build && bun run --cwd examples/hello-world build && bun run --cwd examples/rest-api build && bun run --cwd examples/authentication build && bun run --cwd examples/postgres-api build",
+    "typecheck": "tsc --noEmit -p packages/native && tsc --noEmit -p packages/platform-rust && tsc --noEmit -p examples/hello-world && tsc --noEmit -p examples/rest-api && tsc --noEmit -p examples/authentication && tsc --noEmit -p examples/postgres-api && tsc --noEmit -p tests && tsc --noEmit -p benchmarks",
+    "lint": "biome lint packages/*/src packages/*/test examples/*/src examples/*/test tests benchmarks/*.mts benchmarks/*/*.mts",
+    "test": "vitest run",
+    "test:e2e": "vitest run tests/e2e examples/*/test",
+    "test:consumer": "bash scripts/consumer-smoke.sh",
+    "benchmark": "bun run --cwd packages/native build:release && bun run --cwd packages/platform-rust build && tsc -p benchmarks && node benchmarks/dist/scripts/run.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@nestjs/common": "12.7.2",
+    "@nestjs/core": "12.7.2",
+    "@nestjs/platform-express": "12.7.2",
+    "@nestjs/platform-fastify": "12.7.2",
+    "@nestjs/platform-node": "12.7.2",
+    "@nestjx/hello-world": "workspace:*",
+    "@nestjx/platform-rust": "workspace:*",
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.16.0",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.15.1",
+    "pg": "8.16.3",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

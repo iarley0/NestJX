@@ -1,0 +1,33 @@
+name: Benchmarks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  oha:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.2
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: cargo install oha --version 1.17.0 --locked
+      - run: bun install --frozen-lockfile
+      - run: |
+          touch "$RUNNER_TEMP/benchmark-start"
+          bun run benchmark
+          mkdir -p "$RUNNER_TEMP/results"
+          find benchmarks/results -name '*.json' -newer "$RUNNER_TEMP/benchmark-start" -exec cp {} "$RUNNER_TEMP/results/" \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: ${{ runner.temp }}/results/*.json
+          if-no-files-found: error

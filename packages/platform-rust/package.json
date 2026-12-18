@@ -1,0 +1,27 @@
+{
+  "name": "@nestjx/platform-rust",
+  "version": "0.1.0-rc.1",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/1arley/NestJX.git", "directory": "packages/platform-rust" },
+  "engines": { "node": ">=22" },
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@nestjx/native": "0.1.0-rc.1",
+    "cors": "2.8.6",
+    "path-to-regexp": "8.4.2"
+  },
+  "devDependencies": {
+    "@types/cors": "2.8.19"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^12.7.2",
+    "@nestjs/core": "^12.7.2"
+  }
+}

@@ -1,0 +1,88 @@
+# NestJX
+
+NestJX is an independent, community-built HTTP platform for NestJS. It has no official affiliation with NestJS. Rust handles HTTP/1.1 connections, routing and resource limits; Node.js runs the official NestJS application through `@nestjx/platform-rust`. There is no Express or Fastify fallback.
+
+**v0.1.0-rc.1 is unpublished.** The release addon and external tarball install passed locally on Linux x64 GNU. See [compatibility](docs/compatibility.md).
+
+## Run an example
+
+Use stable Rust with Cargo, Clang on Linux, Node.js 24 and Bun 1.4.5. Bun manages workspace dependencies and scripts. Node.js runs the examples.
+
+```sh
+bun install --frozen-lockfile
+bun run build
+bun run --cwd examples/hello-world start
+```
+
+Try `GET http://127.0.0.1:3000/hello/Ana?lang=pt` or POST `{"name":"Ana"}` to `/hello`. The examples have no Express or Fastify dependencies.
+
+| Example | Start command | Routes |
+| --- | --- | --- |
+| [REST](examples/rest-api) | `bun run --cwd examples/rest-api start` | Port 3001. POST `{"name":"apple"}` to `/api/items`, filter with `?search=app`, then GET, PUT or DELETE `/api/items/:id`. |
+| [Authentication](examples/authentication) | `bun run --cwd examples/authentication start` | Port 3002. Public `/health`, signed bearer token for `/profile`, admin role for `/admin`. |
+| [PostgreSQL](examples/postgres-api/README.md) | `bun run --cwd examples/postgres-api start` | Port 3003. Follow the Compose guide for live inserts and reads. |
+
+The auth demo uses a random signing key per process unless you supply `AUTH_SECRET`. To try the protected routes, start the app with a shared key, then use a second shell with the same key to generate a one-minute token.
+
+```sh
+token=$(node --input-type=module -e "import { signToken } from './examples/authentication/dist/app.module.js'; console.log(signToken('ana', ['admin']))")
+curl -H "Authorization: Bearer $token" http://127.0.0.1:3002/admin
+```
+
+## Configure the adapter
+
+```ts
+import 'reflect-metadata'
+import { NestFactory } from '@nestjs/core'
+import { RustAdapter } from '@nestjx/platform-rust'
+import { AppModule } from './app.module.js'
+
+const app = await NestFactory.create(AppModule, new RustAdapter({
+  maxConnections: 1024,
+  maxConcurrentRequests: 128,
+  maxBodySize: 1048576,
+  requestTimeout: 30000,
+}))
+app.enableShutdownHooks()
+await app.listen(3000, '127.0.0.1')
+```
+
+At 1,024 open TCP connections, `maxConnections` pauses new accepts. Idle keep-alive sockets count toward that limit. The independent `maxConcurrentRequests` default is **128**. A 129th simultaneous request receives **HTTP 503** if all request permits are occupied, even with spare sockets. Slow body reads and unsettled JS work both consume capacity. Raising only the connection limit cannot prevent these 503s.
+
+Tune connections for proxy and client reuse. Load test higher request limits only with CPU, memory and database pool headroom. Watch tail latency, 503s and `adapter.metrics()`. See [configuration](docs/configuration.md) for ranges, timeouts and the bounded Node-API queue.
+
+## Release verification
+
+| Status | Native targets |
+| --- | --- |
+| Verified locally | `linux-x64-gnu` on Node 24.22.2, with an additional Bun 1.4.5 consumer smoke test |
+| CI configured, pending first successful runs | `linux-arm64-gnu`, `linux-x64-musl`, `linux-arm64-musl`, `darwin-arm64`, `darwin-x64`, `win32-x64-msvc` |
+
+[CI](.github/workflows/ci.yml) targets Node 22, 24 and 26 across all seven platforms. A missing or incompatible binding fails at import with OS, architecture, Linux libc and recovery instructions. Keep optional dependencies enabled.
+
+The manual [release workflow](.github/workflows/release.yml) defaults to verification only. Review all nine tarballs before tagging. For publication, configure required reviewers on the `npm-release` environment and npm trusted publishing for every package. Only an explicit publish run uses the `rc` dist-tag.
+
+## Check and benchmark
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+bun run build
+bun run typecheck
+bun run lint
+bun run test
+bun run test:e2e
+bun run --cwd packages/native build:release
+bun run test:consumer
+```
+
+The [consumer check](docs/migration.md) requires Bash, tar and npm for packing. The manual [benchmark workflow](.github/workflows/benchmarks.yml) runs the full oha suite.
+
+The Phase 7 Linux x64 GNU environment used Node 24.22.2, Bun 1.4.5, NestJS 12.7.2, Rust 1.100.1, and an AMD Ryzen 7 5700G. Four paired rounds alternating baseline and optimized release builds at 64 connections with 256 permits measured median throughput changes of **+13.7% GET JSON**, **+12.4% POST JSON**, and **+16.2% exception responses**. The runner used oha 1.17.0, three-second warm-up and ten-second measured windows, four workers and HTTP/1.1 loopback keep-alive. These short, closed-loop same-host runs exclude TLS and database access. Results apply only to that workload. See [benchmark methodology and caveats](docs/benchmarks.md) and [raw analysis](docs/performance.md).
+
+- [Architecture](docs/architecture.md) and [threading model](docs/threading-model.md)
+- [Migration guide](docs/migration.md) and [adapter API](packages/platform-rust/README.md)
+- [Security](SECURITY.md) and [changelog](CHANGELOG.md)
+
+[MIT license](LICENSE)
