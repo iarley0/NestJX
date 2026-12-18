@@ -9,13 +9,39 @@ on:
       release:
         type: boolean
         default: false
+  workflow_dispatch:
+    inputs:
+      release:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  quick:
+    name: quick / linux-x64-gnu / Node 24
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Lint, typecheck and build (no tests)
+        shell: bash
+        run: bash scripts/ci-light.sh
+
   check:
     name: ${{ matrix.platform.name }} / Node ${{ matrix.node }}
+    if: github.event_name == 'workflow_call' || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
