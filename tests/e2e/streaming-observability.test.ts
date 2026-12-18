@@ -101,11 +101,14 @@ class StreamingController {
     })
   }
 
+  readonly chunkedTotal = 512
+  readonly chunkedSize = 64 * 1024
+
   @Get('chunked-stream')
   @Header('ETag', '"chunked-v1"')
   chunkedStream() {
-    const size = 64 * 1024
-    let remaining = 24
+    const { chunkedSize: size } = this
+    let remaining = this.chunkedTotal
     this.slowProducerChunks = 0
     const readable = new Readable({
       highWaterMark: size,
@@ -374,13 +377,13 @@ it('enforces bounded backpressure on slow readers and leaks zero resources acros
 
   // Pause reading on the client socket to force bounded channel backpressure in Rust & Node.
   const chunks: Buffer[] = []
+  let producedWhilePaused = 0
   await new Promise<void>((resolve, reject) => {
     const req = httpRequest({ host: '127.0.0.1', port, path: '/chunked-stream', method: 'GET' }, (res) => {
       expect(res.statusCode).toBe(200)
       res.pause()
       setTimeout(() => {
-        // Producer must NOT have buffered all 24 chunks while client paused.
-        expect(ctrl.slowProducerChunks).toBeLessThan(24)
+        producedWhilePaused = ctrl.slowProducerChunks
         res.on('data', (c: Buffer) => chunks.push(c))
         res.once('end', resolve)
         res.once('error', reject)
@@ -390,7 +393,9 @@ it('enforces bounded backpressure on slow readers and leaks zero resources acros
     req.on('error', reject)
     req.end()
   })
-  expect(Buffer.concat(chunks).length).toBe(24 * 64 * 1024)
+  // The 32 MiB producer must stop well below halfway while the client is paused.
+  expect(producedWhilePaused).toBeLessThan(ctrl.chunkedTotal / 2)
+  expect(Buffer.concat(chunks).length).toBe(ctrl.chunkedTotal * ctrl.chunkedSize)
 
   // Stress-abort 20 concurrent streams mid-flight and verify zero leaks.
   await Promise.all(
