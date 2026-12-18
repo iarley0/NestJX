@@ -23,6 +23,11 @@ export interface RequestIdOptions {
 export interface MetricsOptions {
   latencyBuckets?: boolean
 }
+export interface CompressionOptions {
+  encodings?: Array<'gzip' | 'br' | 'zstd'>
+  threshold?: number
+  level?: number
+}
 export interface TransportOptions {
   tls?: { cert: Pem; key: Pem }
   http2?: boolean | { maxConcurrentStreams?: number }
@@ -41,7 +46,16 @@ export interface Options
       | 'requestIdTrustIncoming'
       | 'requestIdEcho'
       | 'latencyMetrics'
+      | 'compressionEnabled'
+      | 'compressionThreshold'
+      | 'compressionLevel'
+      | 'compressionGzip'
+      | 'compressionBrotli'
+      | 'compressionZstd'
     > {}
+export interface Options extends TransportOptions {
+  compression?: boolean | CompressionOptions
+}
 
 export type Request = NativeRequest
 export interface Response {
@@ -87,7 +101,7 @@ function loadBinding(): typeof import('../binding.js') {
     const require = createRequire(import.meta.url)
     const local = `../nestjx.${target}.node`
     const binding = require(existsSync(new URL(local, import.meta.url)) ? local : `@nestjx/native-${target}`)
-    if (binding.BINDING_VERSION !== 3 || typeof binding.listen !== 'function') {
+    if (binding.BINDING_VERSION !== 4 || typeof binding.listen !== 'function') {
       throw new Error('Incompatible NestJX binding version')
     }
     return binding
@@ -307,7 +321,7 @@ async function pem(name: string, source: Pem) {
 
 export function createServer(options: Options = {}) {
   const { tls, http2, requestId, metrics } = transportOptions(options)
-  const { tls: _tls, http2: _http2, requestId: _requestId, metrics: _metrics, ...limits } = options
+  const { tls: _tls, http2: _http2, requestId: _requestId, metrics: _metrics, compression, ...limits } = options
   for (const [key, value] of Object.entries(limits)) {
     if (key === 'dispatchUnmatched') {
       if (typeof value !== 'boolean') throw new TypeError('Invalid dispatchUnmatched')
@@ -350,6 +364,36 @@ export function createServer(options: Options = {}) {
       const callback = dispatch(handler, pending, activeStreams)
       handler = undefined
       const config: BindingOptions = { ...limits }
+      if (compression !== undefined && compression !== false) {
+        const normalized = compression === true ? {} : compression
+        if (!normalized || typeof normalized !== 'object' || Array.isArray(normalized)) {
+          throw new TypeError('compression requires a boolean or { encodings, threshold, level }')
+        }
+        for (const key of Object.keys(normalized)) {
+          if (!['encodings', 'threshold', 'level'].includes(key)) {
+            throw new TypeError(`Unknown compression option: ${key}`)
+          }
+        }
+        const encodings = normalized.encodings ?? ['gzip', 'br', 'zstd']
+        if (!Array.isArray(encodings) || encodings.length === 0 ||
+          encodings.some((encoding) => !['gzip', 'br', 'zstd'].includes(encoding))) {
+          throw new TypeError('compression.encodings must contain gzip, br or zstd')
+        }
+        const threshold = normalized.threshold ?? 1024
+        const level = normalized.level ?? 5
+        if (!Number.isInteger(threshold) || threshold < 1 || threshold > 0xffffffff) {
+          throw new RangeError('Invalid compression.threshold')
+        }
+        if (!Number.isInteger(level) || level < 0 || level > 11) {
+          throw new RangeError('Invalid compression.level')
+        }
+        config.compressionEnabled = true
+        config.compressionThreshold = threshold
+        config.compressionLevel = level
+        config.compressionGzip = encodings.includes('gzip')
+        config.compressionBrotli = encodings.includes('br')
+        config.compressionZstd = encodings.includes('zstd')
+      }
       if (http2) {
         const { maxConcurrentStreams = 100 } = http2 === true ? {} : http2
         config.maxConcurrentStreams = maxConcurrentStreams

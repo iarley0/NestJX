@@ -20,15 +20,16 @@ use napi::{
 };
 use napi_derive::napi;
 use nestjx_core::{
-    DispatchError, Limits, Metrics, Request, RequestIdConfig, Response, ResponseBody,
-    ResponseStream, ServerConfig, ServerResponse, StreamCloseReason,
+    CompressionConfig, CompressionEncoding, DispatchError, Limits, Metrics, Request,
+    RequestIdConfig, Response, ResponseBody, ResponseStream, ServerConfig, ServerResponse,
+    StreamCloseReason,
 };
 use nestjx_http::{Server, TlsConfig};
 use nestjx_router::Router;
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, mpsc, oneshot, watch};
 
 #[napi]
-pub const BINDING_VERSION: u32 = 3;
+pub const BINDING_VERSION: u32 = 4;
 
 #[napi(object)]
 #[expect(
@@ -51,6 +52,12 @@ pub struct Options {
     pub request_id_trust_incoming: Option<bool>,
     pub request_id_echo: Option<bool>,
     pub latency_metrics: Option<bool>,
+    pub compression_enabled: Option<bool>,
+    pub compression_threshold: Option<u32>,
+    pub compression_level: Option<u32>,
+    pub compression_gzip: Option<bool>,
+    pub compression_brotli: Option<bool>,
+    pub compression_zstd: Option<bool>,
 }
 
 #[napi(object)]
@@ -617,6 +624,30 @@ pub async fn listen(
         limits,
         request_id,
         latency_metrics: options.latency_metrics.unwrap_or(true),
+        compression: options
+            .compression_enabled
+            .unwrap_or(false)
+            .then(|| CompressionConfig {
+                encodings: [
+                    (
+                        options.compression_gzip.unwrap_or(true),
+                        CompressionEncoding::Gzip,
+                    ),
+                    (
+                        options.compression_brotli.unwrap_or(true),
+                        CompressionEncoding::Brotli,
+                    ),
+                    (
+                        options.compression_zstd.unwrap_or(true),
+                        CompressionEncoding::Zstd,
+                    ),
+                ]
+                .into_iter()
+                .filter_map(|(enabled, encoding)| enabled.then_some(encoding))
+                .collect(),
+                threshold: options.compression_threshold.unwrap_or(1024) as usize,
+                level: options.compression_level.unwrap_or(5),
+            }),
     };
     config.validate().map_err(js_error)?;
 

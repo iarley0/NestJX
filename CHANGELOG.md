@@ -2,6 +2,14 @@
 
 ## Unreleased — v0.5.0
 
+### Ecosystem compatibility
+
+- Added opt-in native gzip, Brotli and Zstandard response compression for buffered responses, with weighted `Accept-Encoding` negotiation, content-length updates, `Vary`, and exclusions for streaming and pre-compressed media.
+- Added bounded multipart form parsing behind explicit file/field limits and the existing overall body limit. Parsed files are exposed through the Rust request object; Express Multer interceptors remain unsupported.
+- Added `@nestjs/swagger` integration for OpenAPI documents and Swagger UI static assets without an Express/Fastify adapter.
+- Added workflow concurrency cancellation, docs-only CI path ignores, and tag-gated cross-platform CI. No package was published.
+- Bumped `BINDING_VERSION` to `4` so older native binaries cannot silently ignore the added compression options.
+
 ### Part 2 — Bounded Response Streaming & Production Observability
 
 - Added bounded response streaming over HTTP/1.1, HTTPS and HTTP/2 using a bounded Tokio channel (`streamChannelCapacity`, default `16`) with backpressure, prompt HTTP/1.1 and HTTP/2 `RST_STREAM` disconnect cancellation, and graceful shutdown draining/teardown while preserving the buffered fast path untouched.
