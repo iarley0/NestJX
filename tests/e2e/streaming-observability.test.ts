@@ -104,8 +104,8 @@ class StreamingController {
   @Get('chunked-stream')
   @Header('ETag', '"chunked-v1"')
   chunkedStream() {
-    const size = 64 * 1024
-    let remaining = 24
+    const size = 256 * 1024
+    let remaining = 64
     this.slowProducerChunks = 0
     const readable = new Readable({
       highWaterMark: size,
@@ -379,8 +379,8 @@ it('enforces bounded backpressure on slow readers and leaks zero resources acros
       expect(res.statusCode).toBe(200)
       res.pause()
       setTimeout(() => {
-        // Producer must NOT have buffered all 24 chunks while client paused.
-        expect(ctrl.slowProducerChunks).toBeLessThan(24)
+        // The payload exceeds typical socket send buffers; the producer must remain bounded.
+        expect(ctrl.slowProducerChunks).toBeLessThan(64)
         res.on('data', (c: Buffer) => chunks.push(c))
         res.once('end', resolve)
         res.once('error', reject)
@@ -390,7 +390,7 @@ it('enforces bounded backpressure on slow readers and leaks zero resources acros
     req.on('error', reject)
     req.end()
   })
-  expect(Buffer.concat(chunks).length).toBe(24 * 64 * 1024)
+  expect(Buffer.concat(chunks).length).toBe(64 * 256 * 1024)
 
   // Stress-abort 20 concurrent streams mid-flight and verify zero leaks.
   await Promise.all(

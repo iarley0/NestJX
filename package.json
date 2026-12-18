@@ -15,10 +15,12 @@
     "test": "vitest run",
     "test:e2e": "vitest run tests/e2e examples/*/test",
     "test:consumer": "bash scripts/consumer-smoke.sh",
-    "benchmark": "bun run --cwd packages/native build:release && bun run --cwd packages/platform-rust build && tsc -p benchmarks && node benchmarks/dist/scripts/run.mjs"
+    "benchmark": "bun run --cwd packages/native build:release && bun run --cwd packages/platform-rust build && tsc -p benchmarks && node benchmarks/dist/scripts/run.mjs",
+    "benchmark:compression": "bun run --cwd packages/native build:release && bun run --cwd packages/platform-rust build && tsc -p benchmarks && node benchmarks/dist/scripts/compression.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@fastify/compress": "^9.4.2",
     "@nestjs/common": "12.7.2",
     "@nestjs/core": "12.7.2",
     "@nestjs/platform-express": "12.7.2",
@@ -27,11 +29,13 @@
     "@nestjs/swagger": "^12.1.3",
     "@nestjx/hello-world": "workspace:*",
     "@nestjx/platform-rust": "workspace:*",
+    "@types/compression": "^1.8.1",
     "@types/express": "5.0.6",
     "@types/node": "24.19.5",
     "@types/pg": "8.16.0",
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
+    "compression": "^1.8.2",
     "pg": "8.16.3",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
