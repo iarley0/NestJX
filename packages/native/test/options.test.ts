@@ -31,4 +31,20 @@ it('rejects incomplete PEM sources, invalid stream caps and shutdown deadlines',
     expect(() => createServer({ http2 } as never)).toThrow('http2')
   }
   expect(() => createServer({ shutdownTimeoutMs: 0 })).toThrow('shutdownTimeoutMs')
+  expect(() => createServer({ streamChannelCapacity: 0 })).toThrow('streamChannelCapacity')
+  for (const requestId of [
+    null,
+    [],
+    { unknown: true },
+    { header: '' },
+    { header: 'Content-Length' },
+    { header: 'Host' },
+    { trustIncoming: 'yes' },
+    { echo: 1 },
+  ]) {
+    expect(() => createServer({ requestId } as never)).toThrow()
+  }
+  for (const metrics of [null, [], { extra: true }, { latencyBuckets: 'yes' }]) {
+    expect(() => createServer({ metrics } as never)).toThrow('metrics')
+  }
 })

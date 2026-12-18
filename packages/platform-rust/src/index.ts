@@ -7,10 +7,34 @@ import { AbstractHttpAdapter } from '@nestjs/core'
 import { LegacyRouteConverter } from '@nestjs/core/internal'
 import cors from 'cors'
 import { pathToRegexp } from 'path-to-regexp'
-import { createServer, transportOptions, type TransportOptions, type Request, type RunningServer } from '@nestjx/native'
-import { RustRequest, RustResponse } from './http.js'
+import {
+  createServer,
+  transportOptions,
+  type MetricsOptions,
+  type Request,
+  type RequestIdOptions,
+  type ResponseControl,
+  type RunningServer,
+  type RuntimeMetrics,
+  type TransportOptions,
+} from '@nestjx/native'
+import {
+  EMPTY_METRICS,
+  formatPrometheusMetrics,
+  type PrometheusOptions,
+  RustRequest,
+  RustResponse,
+} from './http.js'
 
-export { RustRequest, RustResponse }
+export {
+  formatPrometheusMetrics,
+  type MetricsOptions,
+  type PrometheusOptions,
+  type RequestIdOptions,
+  RustRequest,
+  RustResponse,
+  type RuntimeMetrics,
+}
 
 export interface RustAdapterOptions extends TransportOptions {
   maxConnections?: number
@@ -18,6 +42,7 @@ export interface RustAdapterOptions extends TransportOptions {
   requestTimeout?: number
   shutdownTimeout?: number
   maxBodySize?: number
+  streamChannelCapacity?: number
 }
 
 type Handler = RequestHandler<RustRequest, RustResponse>
@@ -73,6 +98,8 @@ export class RustAdapter extends AbstractHttpAdapter<
 > {
   private readonly middleware: { path: RegExp; handle: Middleware }[] = []
   private readonly routes = new Map<string, Map<string, Handler>>()
+  private readonly sseRoutes = new Set<string>()
+  private readonly activeSseResponses = new Set<RustResponse>()
   private readonly events = new EventEmitter()
   private starting: Promise<RunningServer> | undefined
   private running: RunningServer | undefined
@@ -88,8 +115,17 @@ export class RustAdapter extends AbstractHttpAdapter<
     }
     this.limits = { ...limits, ...transportOptions(limits) }
     for (const [name, value] of Object.entries(this.limits)) {
-      if (name === 'tls' || name === 'http2') continue
-      if (!['maxConnections', 'maxConcurrentRequests', 'requestTimeout', 'shutdownTimeout', 'maxBodySize'].includes(name)) {
+      if (name === 'tls' || name === 'http2' || name === 'requestId' || name === 'metrics') continue
+      if (
+        ![
+          'maxConnections',
+          'maxConcurrentRequests',
+          'requestTimeout',
+          'shutdownTimeout',
+          'maxBodySize',
+          'streamChannelCapacity',
+        ].includes(name)
+      ) {
         throw new TypeError(`Unknown RustAdapter option: ${name}`)
       }
       const min = name === 'maxBodySize' ? 0 : 1
@@ -141,12 +177,13 @@ export class RustAdapter extends AbstractHttpAdapter<
 
   private register(method: string, path: string, handler: Handler) {
     if (this.starting) throw new Error('Register routes before listening')
-    if (Reflect.getMetadata(SSE_METADATA, handler)) unsupported('Server-Sent Events')
+    const isSse = Boolean(Reflect.getMetadata(SSE_METADATA, handler))
     if (path.includes(':')) path = this.normalizePath(path)
     const routes = this.routes.get(method) ?? new Map<string, Handler>()
     if (routes.has(path)) throw new Error(`Duplicate route: ${method} ${path}`)
     routes.set(path, handler)
     this.routes.set(method, routes)
+    if (isSse) this.sseRoutes.add(`${method} ${path}`)
   }
 
   private async bind(port: string | number, host?: string) {
@@ -169,7 +206,7 @@ export class RustAdapter extends AbstractHttpAdapter<
         }
       }
     }
-    server.setHandler((request) => this.dispatch(request))
+    server.setHandler((request, control) => this.dispatch(request, control))
     this.running = await server.listen(Number(port), host)
     return this.running
   }
@@ -193,16 +230,33 @@ export class RustAdapter extends AbstractHttpAdapter<
     return this.running?.metrics()
   }
 
+  getMetrics(): RuntimeMetrics {
+    return this.running?.metrics() ?? EMPTY_METRICS
+  }
+
+  getPrometheusMetrics(options?: PrometheusOptions): string {
+    return formatPrometheusMetrics(this.getMetrics(), options)
+  }
+
   async close() {
+    for (const res of this.activeSseResponses) {
+      res.closeGracefully()
+    }
+    this.activeSseResponses.clear()
     const server = await this.starting
     await server?.stop()
     this.starting = undefined
     this.running = undefined
   }
 
-  private async dispatch(input: Request) {
+  private async dispatch(input: Request, control?: ResponseControl) {
     const req = new RustRequest(input)
-    const res = new RustResponse()
+    const res = new RustResponse(control, input.method)
+    const isSse = this.sseRoutes.has(`${input.method} ${input.route}`)
+    if (isSse) {
+      this.activeSseResponses.add(res)
+      res.once('close', () => this.activeSseResponses.delete(res))
+    }
     const handler =
       this.routes.get(input.method)?.get(input.route) ??
       (input.method === 'HEAD' ? this.routes.get('GET')?.get(input.route) : undefined)
@@ -239,6 +293,10 @@ export class RustAdapter extends AbstractHttpAdapter<
     } catch (error) {
       if (!this.onError) throw error
       await this.onError(error, req, res, next)
+    } finally {
+      if (isSse && (!res.headersSent || res.writableEnded)) {
+        this.activeSseResponses.delete(res)
+      }
     }
     return res.finished
   }

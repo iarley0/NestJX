@@ -25,8 +25,11 @@ The matrix covers NestJS 12.7.2 and Node.js 24 on Linux x64. A passing row appli
 | Other Nest integration packages | Experimental | Test each dependency against the limited server and request objects. No general compatibility claim for third-party plugins. |
 | Native TLS | Supported and tested | [Transport] exercises trusted self-signed certificates with PEM files, strings and Buffers, HTTPS, and startup failures. Use adapter `tls` options. |
 | HTTP/2 | Supported and tested | [Transport] covers ALPN, prior-knowledge h2c, authority, guards, validation, exceptions, cookies and GOAWAY. [Rust HTTP] checks multiplexing, stream limits, shared permits, deadlines and forced shutdown. No Upgrade or server push. |
-| Streaming responses | Planned | HTTP/1.1 and HTTP/2 both buffer request and response bodies. |
-| Node server and socket APIs, WebSockets, SSE, static files, views, wildcard controller paths | Unsupported | [Adapter] checks representative failures. There is no Node listener or peer IP. |
+| Streaming responses (`StreamableFile`) | Supported and tested | [Streaming] verifies multi-MB file streaming, SHA-256 integrity, `Content-Type`, `Content-Disposition`, `Content-Length`, `ETag`, `HEAD`, error handling and slow-client backpressure over HTTP/1.1 and HTTP/2. |
+| Server-Sent Events (`@Sse()`) | Supported and tested | [Streaming] verifies `Observable<MessageEvent>`, `text/event-stream`, `Cache-Control: no-cache`, standard framing (`id`, `event`, `data`, `retry`), HTTP/1.1 and HTTP/2 `RST_STREAM` RxJS teardown (`finalize`), and clean shutdown. |
+| Observability (`x-request-id`, `tracing`, metrics) | Supported and tested | [Streaming] and [Rust HTTP] / [Rust Tracing] verify configurable `x-request-id` propagation, structured `tracing` events, atomic runtime metrics and Prometheus text `/metrics` exposition. |
+| Request body streaming | Planned | Incoming request bodies remain buffered up to `maxBodySize`. |
+| Node server and socket APIs, WebSockets, static files, views, wildcard controller paths | Unsupported | [Adapter] checks representative failures. There is no Node listener or peer IP. |
 
 ## Authorization regression test
 
@@ -35,7 +38,9 @@ The [lifecycle test][Lifecycle] sends valid and invalid JSON to the same guarded
 [Lifecycle]: ../tests/compatibility/lifecycle.test.ts
 [E2E]: ../tests/e2e/nest.test.ts
 [Transport]: ../tests/e2e/transport.test.ts
+[Streaming]: ../tests/e2e/streaming-observability.test.ts
 [Rust HTTP]: ../crates/nestjx-http/tests/server.rs
+[Rust Tracing]: ../crates/nestjx-http/tests/tracing.rs
 [Stress]: ../tests/stress/http.test.ts
 [Native]: ../packages/native/test/http.test.ts
 [Adapter]: ../packages/platform-rust/test/adapter.test.ts

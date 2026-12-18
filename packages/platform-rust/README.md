@@ -66,9 +66,7 @@ The HTTP request head is limited to 16 KiB.
 
 `app.getHttpServer()` exposes `address()`, `once('error', ...)` and
 `removeListener('error', ...)` for Nest startup. Other Node server operations
-throw. Shared sockets, WebSockets, TLS, Unix sockets, `forceCloseConnections`
-and `return503OnClosing` are unsupported. The native request has no socket
-or peer IP for `@Ip()`.
+throw. Shared sockets, WebSockets, Unix sockets, `forceCloseConnections` and `return503OnClosing` are unsupported. The native request has no socket or peer IP for `@Ip()`.
 
 These adapter methods throw when used.
 
@@ -77,7 +75,9 @@ These adapter methods throw when used.
 - `applyVersionFilter` for header, media-type or custom version selection.
 
 Use static or named parameter paths without wildcards, optional groups or
-regular expressions. The bridge buffers replies. Streaming files, web streams
-and server-sent events are unsupported.
+regular expressions. Ordinary responses use the buffered fast path, while
+`StreamableFile` and `@Sse()` stream over a bounded native channel with
+backpressure and disconnect cancellation. Call `adapter.getMetrics()` and
+`adapter.getPrometheusMetrics()` for runtime observability.
 
 See the repository [configuration guide](../../docs/configuration.md) for all limits, the default 128 concurrent-request permits, and the conditions that produce HTTP 503 overload responses.

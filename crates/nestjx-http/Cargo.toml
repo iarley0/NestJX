@@ -18,6 +18,7 @@ nestjx-router.workspace = true
 rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
 tokio-rustls = { version = "0.26.6", default-features = false }
 tokio.workspace = true
+tracing = { version = "0.1.45", default-features = false }
 
 [dev-dependencies]
 h2 = "0.4.21"

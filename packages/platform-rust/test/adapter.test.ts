@@ -40,9 +40,8 @@ it('normalizes named parameters and rejects unsupported route patterns and featu
   }
   const sse = () => {}
   Reflect.defineMetadata(SSE_METADATA, true, sse)
+  expect(() => adapter.get('/events', sse)).not.toThrow()
   for (const action of [
-    () => adapter.get('/events', sse),
-    () => adapter.reply(new RustResponse(), new StreamableFile(Buffer.from('data'))),
     () => adapter.setOnRequestHook(),
     () => adapter.setOnResponseHook(),
     () => adapter.initHttpServer({ httpsOptions: {} }),
@@ -55,10 +54,50 @@ it('normalizes named parameters and rejects unsupported route patterns and featu
     expect(action).toThrow('RustAdapter does not support')
 })
 
+it('streams StreamableFile responses with headers and formats Prometheus metrics', async () => {
+  const adapter = new RustAdapter({
+    streamChannelCapacity: 8,
+    requestId: { header: 'x-correlation-id', trustIncoming: true, echo: true },
+    metrics: { latencyBuckets: true },
+  })
+  const streamRes = new RustResponse()
+  adapter.setHeader(streamRes, 'etag', '"v1"')
+  adapter.reply(
+    streamRes,
+    new StreamableFile(Buffer.from('hello stream'), {
+      type: 'text/plain',
+      disposition: 'inline',
+    }),
+  )
+  expect(await streamRes.finished).toEqual({
+    status: 200,
+    headers: [
+      { name: 'etag', value: '"v1"' },
+      { name: 'content-type', value: 'text/plain' },
+      { name: 'content-disposition', value: 'inline' },
+    ],
+    body: Buffer.from('hello stream'),
+  })
+
+  expect(adapter.getMetrics()).toMatchObject({
+    activeConnections: 0,
+    activeRequests: 0,
+    activeStreams: 0,
+    totalRequests: 0,
+  })
+  const prom = adapter.getPrometheusMetrics()
+  expect(prom).toContain('# TYPE nestjx_http_requests_total counter')
+  expect(prom).toContain('nestjx_http_active_streams 0')
+  expect(() => adapter.getPrometheusMetrics({ prefix: 'bad-prefix!' })).toThrow(TypeError)
+  expect(() => new RustAdapter({ streamChannelCapacity: 0 })).toThrow('streamChannelCapacity')
+  expect(() => new RustAdapter({ requestId: { header: 'content-length' } })).toThrow('framing')
+})
+
 it('reads the original URL and host and preserves raw JSON when requested', () => {
   const adapter = new RustAdapter()
   const input = {
     id: '1',
+    httpVersionMajor: 1,
     method: 'POST',
     path: '/a/b%2Fc',
     route: '/a/{id}',
@@ -112,5 +151,5 @@ it('rejects invalid status, header injection and application-controlled HTTP fra
   expect(() => res.setHeader('x', 'bad\r\nvalue')).toThrow()
   expect(() => res.setHeader('Content-Length', '1')).toThrow('Hyper')
   res.status(204).send('ignored')
-  expect((await res.finished).body).toHaveLength(0)
+  expect((await res.finished)?.body).toHaveLength(0)
 })

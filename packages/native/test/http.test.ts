@@ -281,3 +281,61 @@ it('force-closes stuck handlers and releases their replies before a late settlem
     slow.resolve()
   }
 })
+
+it('streams chunks with backpressure, cancels on disconnect and updates expanded metrics', async () => {
+  const cancelled = Promise.withResolvers<void>()
+  await start(
+    async (req, control) => {
+      if (req.params.id === 'stream') {
+        const writer = control?.startStream(200, [{ name: 'content-type', value: 'text/plain' }], 10)
+        expect(writer).toBeTruthy()
+        expect(writer?.tryWrite(Buffer.from('hello'))).toBe(0)
+        expect(writer?.tryWrite(Buffer.from('world'))).toBe(0)
+        writer?.end()
+        return undefined
+      }
+      if (req.params.id === 'abort') {
+        const writer = control?.startStream(
+          200,
+          [{ name: 'content-type', value: 'text/event-stream' }],
+          undefined,
+          () => cancelled.resolve(),
+        )
+        expect(writer?.tryWrite(Buffer.from('data: hi\n\n'))).toBe(0)
+        return undefined
+      }
+      return { status: 404 }
+    },
+    { streamChannelCapacity: 4 },
+  )
+
+  const streamed = await send('/items/stream')
+  expect(streamed.status).toBe(200)
+  expect(streamed.body.toString()).toBe('helloworld')
+
+  const ac = new AbortController()
+  const req = request(
+    { host: running.host, port: running.port, path: '/items/abort', method: 'GET', signal: ac.signal },
+    (res) => {
+      res.once('data', () => {
+        ac.abort()
+      })
+      res.on('error', () => {})
+    },
+  )
+  req.on('error', () => {})
+  req.end()
+  await cancelled.promise
+
+  await vi.waitFor(() =>
+    expect(running.metrics()).toMatchObject({
+      activeStreams: 0,
+      activeRequests: 0,
+      callbacks: 0,
+      totalStreamDisconnects: 1,
+      totalResponses2xx: 2,
+    }),
+  )
+  expect(running.metrics().requestDurationCount).toBe(2)
+  expect(running.metrics().requestDurationBuckets.length).toBeGreaterThan(0)
+})

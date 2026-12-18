@@ -1,16 +1,47 @@
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { validateHeaderName } from 'node:http'
 import { createRequire } from 'node:module'
-import type { Header, NativeRequest, Options as BindingOptions, Reply, Route, RunningServer } from '../binding.js'
+import type {
+  Header,
+  NativeRequest,
+  Options as BindingOptions,
+  Reply,
+  Route,
+  RunningServer,
+  StreamWriter,
+} from '../binding.js'
 
-export type { Header, Route, RunningServer, RuntimeMetrics } from '../binding.js'
+export type { Header, LatencyBucket, Route, RunningServer, RuntimeMetrics } from '../binding.js'
 
 export type Pem = Buffer | string | { path: string }
+export interface RequestIdOptions {
+  header?: string
+  trustIncoming?: boolean
+  echo?: boolean
+}
+export interface MetricsOptions {
+  latencyBuckets?: boolean
+}
 export interface TransportOptions {
   tls?: { cert: Pem; key: Pem }
   http2?: boolean | { maxConcurrentStreams?: number }
+  requestId?: boolean | RequestIdOptions
+  metrics?: boolean | MetricsOptions
 }
-export interface Options extends TransportOptions, Omit<BindingOptions, 'tlsCert' | 'tlsKey' | 'maxConcurrentStreams'> {}
+export interface Options
+  extends TransportOptions,
+    Omit<
+      BindingOptions,
+      | 'tlsCert'
+      | 'tlsKey'
+      | 'maxConcurrentStreams'
+      | 'requestIdEnabled'
+      | 'requestIdHeader'
+      | 'requestIdTrustIncoming'
+      | 'requestIdEcho'
+      | 'latencyMetrics'
+    > {}
 
 export type Request = NativeRequest
 export interface Response {
@@ -18,7 +49,33 @@ export interface Response {
   headers?: Header[]
   body?: Buffer
 }
-export type Handler = (request: Request) => Promise<Response>
+export interface ActiveStreamWriter {
+  readonly id: number
+  readonly closed: boolean
+  tryWrite(chunk: Buffer | Uint8Array): number
+  ready(): Promise<boolean>
+  end(): void
+  abort(): void
+}
+export interface ResponseControl {
+  readonly cancelled: boolean
+  startStream(
+    status: number,
+    headers?: Header[],
+    contentLength?: number,
+    onCancel?: () => void,
+  ): ActiveStreamWriter | null
+}
+export type Handler = (request: Request, control?: ResponseControl) => Promise<Response | undefined>
+
+const FRAMING_HEADERS = new Set([
+  'content-length',
+  'transfer-encoding',
+  'connection',
+  'upgrade',
+  'trailer',
+  'host',
+])
 
 function loadBinding(): typeof import('../binding.js') {
   const platform = process.platform
@@ -30,7 +87,7 @@ function loadBinding(): typeof import('../binding.js') {
     const require = createRequire(import.meta.url)
     const local = `../nestjx.${target}.node`
     const binding = require(existsSync(new URL(local, import.meta.url)) ? local : `@nestjx/native-${target}`)
-    if (binding.BINDING_VERSION !== 2 || typeof binding.listen !== 'function') {
+    if (binding.BINDING_VERSION !== 3 || typeof binding.listen !== 'function') {
       throw new Error('Incompatible NestJX binding version')
     }
     return binding
@@ -44,18 +101,104 @@ function loadBinding(): typeof import('../binding.js') {
 
 const native = loadBinding()
 
-function dispatch(handler: Handler, pending: Set<Reply>) {
+interface ActiveStreamEntry {
+  writer: StreamWriter
+  onCancel?: () => void
+}
+
+class NativeStreamWriter implements ActiveStreamWriter {
+  constructor(
+    private readonly writer: StreamWriter,
+    private readonly activeStreams: Map<number, ActiveStreamEntry>,
+  ) {}
+
+  get id() {
+    return this.writer.id
+  }
+
+  get closed() {
+    return this.writer.closed
+  }
+
+  tryWrite(chunk: Buffer | Uint8Array) {
+    return this.writer.tryWrite(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+  }
+
+  ready() {
+    return this.writer.ready()
+  }
+
+  end() {
+    this.activeStreams.delete(this.writer.id)
+    this.writer.end()
+  }
+
+  abort() {
+    this.activeStreams.delete(this.writer.id)
+    this.writer.abort()
+  }
+}
+
+class NativeControl implements ResponseControl {
+  streamed = false
+  entry: ActiveStreamEntry | undefined
+
+  constructor(
+    private readonly reply: Reply,
+    private readonly activeStreams: Map<number, ActiveStreamEntry>,
+  ) {}
+
+  get cancelled() {
+    return this.reply.cancelled
+  }
+
+  startStream(
+    status: number,
+    headers: Header[] = [],
+    contentLength?: number,
+    onCancel?: () => void,
+  ): ActiveStreamWriter | null {
+    if (!Number.isInteger(status) || status < 200 || status > 599) {
+      throw new TypeError('Invalid native response status')
+    }
+    if (contentLength !== undefined && (!Number.isSafeInteger(contentLength) || contentLength < 0)) {
+      throw new RangeError('Invalid contentLength')
+    }
+    this.streamed = true
+    const writer = this.reply.startStream(status, headers, contentLength)
+    if (!writer) return null
+    const entry: ActiveStreamEntry = onCancel ? { writer, onCancel } : { writer }
+    this.entry = entry
+    this.activeStreams.set(writer.id, entry)
+    return new NativeStreamWriter(writer, this.activeStreams)
+  }
+}
+
+function dispatch(
+  handler: Handler,
+  pending: Set<Reply>,
+  activeStreams: Map<number, ActiveStreamEntry>,
+) {
   return async (request: NativeRequest, reply: Reply) => {
+    const control = new NativeControl(reply, activeStreams)
     try {
       if (reply.cancelled) return reply.fail()
       pending.add(reply)
-      const { status, headers = [], body = Buffer.alloc(0) } = await handler(request)
+      const response = await handler(request, control)
+      if (control.streamed) return
+      if (!response) throw new TypeError('Invalid native response')
+      const { status, headers = [], body = Buffer.alloc(0) } = response
       if (!Number.isInteger(status) || status < 200 || status > 599 || !Buffer.isBuffer(body)) {
         throw new TypeError('Invalid native response')
       }
       reply.finish(status, headers, body)
     } catch {
-      reply.fail()
+      if (control.entry) {
+        activeStreams.delete(control.entry.writer.id)
+        control.entry.writer.abort()
+      } else {
+        reply.fail()
+      }
     } finally {
       pending.delete(reply)
     }
@@ -70,6 +213,50 @@ function snapshotPem(name: string, value: Pem): Pem {
     return { path: value.path }
   }
   throw new TypeError(`tls.${name} requires a PEM string, Buffer or { path }`)
+}
+
+function validateRequestIdOption(requestId: boolean | RequestIdOptions): boolean | RequestIdOptions {
+  if (typeof requestId === 'boolean') return requestId
+  if (!requestId || typeof requestId !== 'object' || Array.isArray(requestId)) {
+    throw new TypeError('requestId requires a boolean or { header, trustIncoming, echo }')
+  }
+  for (const key of Object.keys(requestId)) {
+    if (!['header', 'trustIncoming', 'echo'].includes(key)) {
+      throw new TypeError(`Unknown requestId option: ${key}`)
+    }
+  }
+  if ('header' in requestId) {
+    if (typeof requestId.header !== 'string' || !requestId.header.trim()) {
+      throw new TypeError('requestId.header must be a non-empty HTTP header name')
+    }
+    validateHeaderName(requestId.header)
+    if (FRAMING_HEADERS.has(requestId.header.toLowerCase())) {
+      throw new TypeError(`requestId.header cannot be HTTP framing header "${requestId.header}"`)
+    }
+  }
+  if ('trustIncoming' in requestId && typeof requestId.trustIncoming !== 'boolean') {
+    throw new TypeError('requestId.trustIncoming must be a boolean')
+  }
+  if ('echo' in requestId && typeof requestId.echo !== 'boolean') {
+    throw new TypeError('requestId.echo must be a boolean')
+  }
+  return { ...requestId }
+}
+
+function validateMetricsOption(metrics: boolean | MetricsOptions): boolean | MetricsOptions {
+  if (typeof metrics === 'boolean') return metrics
+  if (!metrics || typeof metrics !== 'object' || Array.isArray(metrics)) {
+    throw new TypeError('metrics requires a boolean or { latencyBuckets }')
+  }
+  for (const key of Object.keys(metrics)) {
+    if (key !== 'latencyBuckets') {
+      throw new TypeError(`Unknown metrics option: ${key}`)
+    }
+  }
+  if ('latencyBuckets' in metrics && typeof metrics.latencyBuckets !== 'boolean') {
+    throw new TypeError('metrics.latencyBuckets must be a boolean')
+  }
+  return { ...metrics }
 }
 
 export function transportOptions(options: TransportOptions): TransportOptions {
@@ -99,6 +286,12 @@ export function transportOptions(options: TransportOptions): TransportOptions {
       result.http2 = { ...http2 }
     }
   }
+  if ('requestId' in options && options.requestId !== undefined) {
+    result.requestId = validateRequestIdOption(options.requestId)
+  }
+  if ('metrics' in options && options.metrics !== undefined) {
+    result.metrics = validateMetricsOption(options.metrics)
+  }
   return result
 }
 
@@ -113,12 +306,21 @@ async function pem(name: string, source: Pem) {
 }
 
 export function createServer(options: Options = {}) {
-  const { tls, http2 } = transportOptions(options)
-  const { tls: _tls, http2: _http2, ...limits } = options
+  const { tls, http2, requestId, metrics } = transportOptions(options)
+  const { tls: _tls, http2: _http2, requestId: _requestId, metrics: _metrics, ...limits } = options
   for (const [key, value] of Object.entries(limits)) {
     if (key === 'dispatchUnmatched') {
       if (typeof value !== 'boolean') throw new TypeError('Invalid dispatchUnmatched')
-    } else if (!['maxConnections', 'maxConcurrentRequests', 'requestTimeoutMs', 'shutdownTimeoutMs', 'maxBodyBytes'].includes(key)) {
+    } else if (
+      ![
+        'maxConnections',
+        'maxConcurrentRequests',
+        'requestTimeoutMs',
+        'shutdownTimeoutMs',
+        'maxBodyBytes',
+        'streamChannelCapacity',
+      ].includes(key)
+    ) {
       throw new TypeError(`Unknown native option: ${key}`)
     } else if (
       typeof value !== 'number' ||
@@ -144,18 +346,48 @@ export function createServer(options: Options = {}) {
       }
       if (typeof handler !== 'function') throw new Error('Call setHandler before listen')
       const pending = new Set<Reply>()
-      const callback = dispatch(handler, pending)
+      const activeStreams = new Map<number, ActiveStreamEntry>()
+      const callback = dispatch(handler, pending, activeStreams)
       handler = undefined
       const config: BindingOptions = { ...limits }
       if (http2) {
         const { maxConcurrentStreams = 100 } = http2 === true ? {} : http2
         config.maxConcurrentStreams = maxConcurrentStreams
       }
+      if (requestId !== undefined) {
+        if (typeof requestId === 'boolean') {
+          config.requestIdEnabled = requestId
+        } else {
+          config.requestIdEnabled = true
+          if (requestId.header !== undefined) config.requestIdHeader = requestId.header
+          if (requestId.trustIncoming !== undefined) {
+            config.requestIdTrustIncoming = requestId.trustIncoming
+          }
+          if (requestId.echo !== undefined) config.requestIdEcho = requestId.echo
+        }
+      }
+      if (metrics !== undefined) {
+        config.latencyMetrics =
+          typeof metrics === 'boolean' ? metrics : (metrics.latencyBuckets ?? true)
+      }
       if (tls) {
         config.tlsCert = await pem('cert', tls.cert)
         config.tlsKey = await pem('key', tls.key)
       }
-      const running = await native.listen(host, port, config, routes, callback)
+      const running = await native.listen(
+        host,
+        port,
+        config,
+        routes,
+        callback,
+        (streamId: number) => {
+          const entry = activeStreams.get(streamId)
+          if (!entry) return
+          activeStreams.delete(streamId)
+          entry.writer.abort()
+          entry.onCancel?.()
+        },
+      )
       return {
         host: running.host,
         port: running.port,
@@ -167,6 +399,11 @@ export function createServer(options: Options = {}) {
             // A reachable, never-settling JS promise must not retain a native permit.
             for (const reply of pending) reply.fail()
             pending.clear()
+            for (const entry of activeStreams.values()) {
+              entry.writer.abort()
+              entry.onCancel?.()
+            }
+            activeStreams.clear()
           }
         },
       }

@@ -16,6 +16,7 @@ nestjx-core.workspace = true
 nestjx-http.workspace = true
 nestjx-router.workspace = true
 tokio.workspace = true
+tracing = { version = "0.1.45", default-features = false }
 
 [lib]
 crate-type = ["cdylib"]

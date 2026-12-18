@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased — v0.5.0 Part 1
+## Unreleased — v0.5.0
+
+### Part 2 — Bounded Response Streaming & Production Observability
+
+- Added bounded response streaming over HTTP/1.1, HTTPS and HTTP/2 using a bounded Tokio channel (`streamChannelCapacity`, default `16`) with backpressure, prompt HTTP/1.1 and HTTP/2 `RST_STREAM` disconnect cancellation, and graceful shutdown draining/teardown while preserving the buffered fast path untouched.
+- Added native NestJS `StreamableFile` streaming (`Content-Type`, `Content-Disposition`, `Content-Length`, custom headers such as `ETag`, `HEAD` and error handling) and `@Sse()` Server-Sent Events (`Observable<MessageEvent>`, `text/event-stream`, `Cache-Control: no-cache`, immediate flushing, standard SSE framing and RxJS `finalize` teardown on disconnect/shutdown).
+- Added configurable `x-request-id` propagation/generation (`requestId` option), structured Rust `tracing` instrumentation across accept/TLS/HTTP2/dispatch/overload/timeout/stream/shutdown lifecycles, expanded atomic runtime metrics (`activeConnections`, `activeRequests`, `activeStreams`, `totalRequests`, `totalResponses2xx/3xx/4xx/5xx`, `totalErrors`, `totalTimeouts`, `totalRejectedOverload`, `totalStreamDisconnects`, cumulative latency buckets), and `adapter.getMetrics()` / `adapter.getPrometheusMetrics()`.
+- Bumped `BINDING_VERSION` to `3`. Rebuild native addon and JS wrappers together.
+
+### Part 1 — Native TLS & HTTP/2
 
 - Added optional native TLS with rustls, PEM files or in-memory credentials, and ALPN for HTTP/1.1 and HTTP/2. See [configuration](docs/configuration.md).
 - Added opt-in HTTP/2 and prior-knowledge h2c with per-connection stream limits, shared request permits, body limits and timeouts.

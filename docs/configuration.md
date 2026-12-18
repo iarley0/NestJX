@@ -10,18 +10,22 @@ const adapter = new RustAdapter({
   shutdownTimeout: 30_000,
   http2: false,
   maxBodySize: 1_048_576,
+  streamChannelCapacity: 16,
+  requestId: { header: 'x-request-id', trustIncoming: true, echo: true },
+  metrics: { latencyBuckets: true },
 })
 ```
 
 | Option | Unit | Minimum | What the limit controls |
 | --- | --- | ---: | --- |
 | `maxConnections` | TCP connections | 1 | Accepted sockets, including idle keep-alive connections |
-| `maxConcurrentRequests` | requests | 1 | Both active HTTP work and outstanding JavaScript callbacks |
-| `requestTimeout` | milliseconds | 1 | Separate deadlines for the TLS handshake, HTTP/1 headers or first HTTP/2 request, and each request's body plus dispatch. |
+| `maxConcurrentRequests` | requests | 1 | Active HTTP work (including active streams) and outstanding JavaScript callbacks |
+| `requestTimeout` | milliseconds | 1 | Separate deadlines for the TLS handshake, HTTP/1 headers or first HTTP/2 request, and each request's body plus dispatch up to response head commitment. |
 | `shutdownTimeout` | milliseconds | 1 | Total time to drain accepted connections and streams before forced closure. |
 | `maxBodySize` | bytes | 0 | Declared and streamed request bodies. Zero accepts only empty bodies. |
+| `streamChannelCapacity` | chunks | 1 | Bounded per-stream async channel capacity between Node.js and Hyper (default `16`). |
 
-All five numeric options require integers up to 4,294,967,295. Omit unused keys. Explicit `undefined`, `null`, numeric strings, fractions, `NaN`, infinity and values outside the range raise a `RangeError` naming the option. Unknown names and invalid options containers raise a `TypeError`. The constructor takes a snapshot, so subsequent changes to the input object have no effect. Convert environment strings explicitly before passing them in.
+All six numeric options require integers up to 4,294,967,295. Omit unused keys. Explicit `undefined`, `null`, numeric strings, fractions, `NaN`, infinity and values outside the range raise a `RangeError` naming the option. Unknown names and invalid options containers raise a `TypeError`. The constructor takes a snapshot, so subsequent changes to the input object have no effect. Convert environment strings explicitly before passing them in.
 
 ## TLS and HTTP/2
 
@@ -65,11 +69,25 @@ With 200 open connections and 128 requests still reading bodies or awaiting resp
 
 A body over the limit produces 413, an oversized request head can produce 431, and exceeding the body and dispatch deadline produces 504. These native errors and 503 responses bypass Nest exception filters. A timed-out write can still finish in JavaScript. Retry only operations safe to repeat.
 
+## Response streaming and backpressure
+
+`RustAdapter` preserves the single-buffer fast path for ordinary JSON, text and binary responses, while supporting bounded response streaming for NestJS `StreamableFile` and `@Sse()` endpoints over HTTP/1.1, HTTPS and HTTP/2.
+
+- **Backpressure (`streamChannelCapacity`)**: JS writes synchronously into a bounded Tokio channel (`16` chunks by default). When a slow client fills the channel, JS pauses upstream Node `Readable` / `SseStream` producers and awaits channel readiness without buffering unbounded chunks in Rust or Node.js.
+- **Disconnect cancellation**: Closing an HTTP/1.1 socket or resetting an HTTP/2 stream (`RST_STREAM`) drops the Hyper stream body immediately, signalling Node.js to destroy open `StreamableFile` descriptors or unsubscribe `@Sse()` RxJS Observables (`finalize` / `@SseSignal()`).
+- **Graceful shutdown**: `app.close()` gracefully closes active `@Sse()` streams (invoking RxJS teardown and flushing clean EOF) and drains in-flight requests and `StreamableFile` transfers up to `shutdownTimeout`, force-aborting any remaining stalled streams when the deadline elapses.
+
+## Observability (`x-request-id`, `tracing`, Prometheus)
+
+- **`requestId`** (`boolean | { header?: string; trustIncoming?: boolean; echo?: boolean }`, default enabled): Accepts single safe incoming header values (1–128 ASCII `[A-Za-z0-9._:/-]`) when `trustIncoming` is true, or generates a monotonic ID in Rust otherwise. Exposes the resolved ID on `req.id` and echoes it on response headers when `echo` is true. Set `requestId: false` to disable incoming propagation and response header echo while retaining internal IDs on `req.id`.
+- **Rust `tracing`**: Connection accept, TLS/ALPN negotiation, request dispatch, 503 overload, 504 timeouts, stream start/complete/cancel and graceful shutdown are instrumented via `tracing`. When no subscriber is installed, checks short-circuit at negligible cost.
+- **`metrics`** (`boolean | { latencyBuckets?: boolean }`, default `{ latencyBuckets: true }`): `adapter.getMetrics()` (and `adapter.metrics()`) returns atomic gauges, counters (`activeConnections`, `activeRequests`, `activeStreams`, `totalRequests`, `totalResponses2xx/3xx/4xx/5xx`, `totalErrors`, `totalTimeouts`, `totalRejectedOverload`, `totalStreamDisconnects`) and cumulative request latency buckets. `adapter.getPrometheusMetrics({ prefix? })` formats them as standard Prometheus text exposition (`0.0.4`) ready to serve from a `/metrics` route.
+
 ## Tuning in production
 
-Size connections for keep-alive reuse, proxy connection pools and file descriptor budgets. Load test with representative bodies and downstream latency. Compare `adapter.metrics()` fields `connections`, `active`, `callbacks` and `timedOut` with HTTP status counts, p95/p99 latency, CPU, memory and database pool wait time. The `rejected` counter includes other native errors besides 503.
+Size connections for keep-alive reuse, proxy connection pools and file descriptor budgets. Load test with representative bodies and downstream latency. Compare `adapter.getMetrics()` fields `activeConnections`, `activeRequests`, `activeStreams`, `callbacks` and `totalTimeouts` with HTTP status counts, p95/p99 latency, CPU, memory and database pool wait time. The `rejected` counter includes other native errors besides `totalRejectedOverload` (503).
 
-If requests reach 128 while CPU, memory and downstream services have headroom, try 192 or 256 permits and repeat the test. If latency or pool waits grow, reduce admission or scale out. Both requests and replies are buffered. Budget for concurrent bodies and JS allocations, and set proxy timeouts to allow for the server deadline.
+If requests reach 128 while CPU, memory and downstream services have headroom, try 192 or 256 permits and repeat the test. If latency or pool waits grow, reduce admission or scale out. Incoming request bodies are still buffered up to `maxBodySize`. Budget for concurrent request bodies and streaming channel chunks, and set proxy timeouts to allow for the server deadline.
 
 ## Native binary loading
 

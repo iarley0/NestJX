@@ -531,6 +531,7 @@ dependencies = [
  "rustls",
  "tokio",
  "tokio-rustls",
+ "tracing",
 ]
 
 [[package]]
@@ -546,6 +547,7 @@ dependencies = [
  "nestjx-http",
  "nestjx-router",
  "tokio",
+ "tracing",
 ]
 
 [[package]]

@@ -30,11 +30,14 @@ try {
    and copies the collected bytes into an owned Node-API Buffer. A bounded
    thread-safe function queues the request on the Node event loop. Only that
    thread invokes JavaScript. Header arrays preserve repeated values.
-3. The wrapper awaits the handler Promise. A single-use reply holds a Tokio
-   oneshot sender. On the Node thread, Rust validates response headers and
-   copies the response Buffer into owned bytes before Hyper writes them.
-   Hyper controls framing. Throws, rejections and invalid replies produce a
-   generic 500 and increment `failed`. Body data never passes through JSON.
+3. The wrapper awaits the handler Promise. Buffered replies use a single-use
+   Tokio oneshot sender where Rust validates response headers and copies the
+   response Buffer into owned bytes before Hyper writes them. Streaming replies
+   (`StreamableFile`, `@Sse()`) call `startStream()` to open a bounded Tokio
+   `mpsc` channel (`streamChannelCapacity`), pausing JS writes under slow-client
+   backpressure and propagating Hyper disconnects back to JS immediately via
+   `onStreamClose`. Hyper controls framing. Throws, rejections and invalid replies
+   produce a generic 500 and increment `failed`. Body data never passes through JSON.
 
 ## Capacity and shutdown
 

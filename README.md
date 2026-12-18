@@ -1,6 +1,6 @@
 # NestJX
 
-NestJX is an independent, community-built HTTP platform for NestJS. It has no official affiliation with NestJS. Rust handles HTTP/1.1, optional TLS and HTTP/2, routing and resource limits. Node.js runs the official NestJS application through `@nestjx/platform-rust`. There is no Express or Fastify fallback.
+NestJX is an independent, community-built HTTP platform for NestJS. It has no official affiliation with NestJS. Rust handles HTTP/1.1, optional TLS and HTTP/2, routing, bounded response streaming, observability and resource limits. Node.js runs the official NestJS application through `@nestjx/platform-rust`. There is no Express or Fastify fallback.
 
 **v0.1.0-rc.1 is unpublished.** The release addon and external tarball install passed locally on Linux x64 with glibc and musl. See [compatibility](docs/compatibility.md).
 
@@ -57,11 +57,11 @@ new RustAdapter({
 })
 ```
 
-Both credentials also accept in-memory PEM strings or Buffers. Setting `http2: true` without TLS enables prior-knowledge h2c alongside HTTP/1.1. During `app.close()`, Rust stops accepting connections and drains requests and streams up to `shutdownTimeout` milliseconds.
+Both credentials also accept in-memory PEM strings or Buffers. Setting `http2: true` without TLS enables prior-knowledge h2c alongside HTTP/1.1. `RustAdapter` also supports bounded `StreamableFile` and `@Sse()` streaming (`streamChannelCapacity`), configurable `x-request-id` propagation (`requestId`), structured Rust `tracing`, and runtime/Prometheus metrics via `adapter.getMetrics()` and `adapter.getPrometheusMetrics()`. During `app.close()`, Rust stops accepting connections, gracefully closes active SSE streams, and drains requests and streams up to `shutdownTimeout` milliseconds.
 
 At 1,024 open TCP connections, `maxConnections` pauses new accepts. Idle keep-alive sockets count toward that limit. The independent `maxConcurrentRequests` default is **128**. A 129th simultaneous request receives **HTTP 503** if all request permits are occupied, even with spare sockets. Slow body reads and unsettled JS work both consume capacity. Raising only the connection limit cannot prevent these 503s.
 
-Tune connections for proxy and client reuse. Load test higher request limits only with CPU, memory and database pool headroom. Watch tail latency, 503s and `adapter.metrics()`. See [configuration](docs/configuration.md) for ranges, timeouts and the bounded Node-API queue.
+Tune connections for proxy and client reuse. Load test higher request limits only with CPU, memory and database pool headroom. Watch tail latency, 503s, `adapter.getMetrics()` and `/metrics` via `adapter.getPrometheusMetrics()`. See [configuration](docs/configuration.md) for ranges, streaming backpressure, observability options and the bounded Node-API queue.
 
 ## v0.1.0-rc.1 release verification
 
