@@ -19,4 +19,6 @@ The [recorded environment](benchmarks/results/optimized-phase7.json) was Linux x
 
 HTTP/1.1 only, with buffered requests and responses. Terminate TLS upstream. Streaming, WebSockets, Unix sockets and APIs requiring a Node `net.Server` are [unsupported](docs/compatibility.md).
 
-Six more targets await CI validation across Linux ARM64 GNU, Linux x64 and ARM64 musl, macOS ARM64 and x64, and Windows x64. The manual release workflow verifies seven binary packages and two wrappers before optional approval-gated publishing. No registry install has been verified.
+The local suite also passed on Linux x64 musl in Alpine, including PostgreSQL. Docker consumer tests passed on Linux x64 and emulated ARM64 with both glibc and musl, using Node 22.24.0, 24.24.0, 26.15.1 and Bun 1.4.5. Native ARM64, macOS ARM64 and x64, and Windows x64 runs remain pending.
+
+The local dry run checked all nine archives, including cross-linked binaries for packaging inspection. The release workflow now checks exact file lists, READMEs, licenses, platform metadata and dependency versions. Registry installation remains unverified.

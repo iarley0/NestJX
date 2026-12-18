@@ -60,9 +60,14 @@ jobs:
           COPY --from=node /usr/local/ /usr/local/
           COPY --from=oven/bun:1.4.5-alpine /usr/local/bin/bun /usr/local/bin/
           RUN apk add --no-cache bash build-base clang tar && rustup component add rustfmt clippy
+          ENV RUSTUP_TOOLCHAIN=$RUST_VERSION
           ENV RUSTFLAGS="-C target-feature=-crt-static"
           DOCKER
-          docker run --rm -v "$PWD:/repo" -w /repo nestjx-ci bash scripts/ci.sh
+          docker run --rm -v "$PWD:/repo" -w /repo nestjx-ci bash -ec '
+            # NAPI-RS uses the machine ID to coordinate concurrent filesystem writes.
+            tr -d "-" < /proc/sys/kernel/random/uuid > /etc/machine-id
+            exec bash scripts/ci.sh
+          '
       - if: inputs.release && matrix.node == 24
         uses: actions/upload-artifact@v4
         with:
@@ -74,6 +79,6 @@ jobs:
         with:
           name: npm-wrappers
           path: |
-            tarballs/nestjx-native-0*.tgz
+            tarballs/nestjx-native-[0-9]*.tgz
             tarballs/nestjx-platform-rust-*.tgz
           if-no-files-found: error

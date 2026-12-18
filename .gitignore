@@ -7,3 +7,5 @@ dist/
 *.node
 packages/native/binding.d.ts
 /packages/native/npm/
+/tarballs/
+/benchmarks/results/20??-??-??T*.json

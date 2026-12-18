@@ -6,22 +6,26 @@ trap 'rm -rf "$tmp"' EXIT
 
 target=$(node -p 'process.platform + "-" + process.arch + (process.platform === "linux" ? (process.report.getReport().header.glibcVersionRuntime ? "-gnu" : "-musl") : process.platform === "win32" ? "-msvc" : "")')
 version=$(node -p 'require("./packages/native/package.json").version')
-bun run --cwd packages/native napi create-npm-dirs
-platform="packages/native/npm/$target"
-cp "packages/native/nestjx.$target.node" "$platform/"
-for dir in packages/native packages/platform-rust "$platform"; do
-  npm pack --silent --pack-destination "$tmp" "./$dir"
-done
+if [[ "${1:-}" == --packed ]]; then
+  for package in native "native-$target" platform-rust; do
+    cp "${2:?Expected archive directory}/nestjx-$package-$version.tgz" "$tmp/"
+  done
+  shift 2
+else
+  bun run --cwd packages/native napi create-npm-dirs
+  platform="packages/native/npm/$target"
+  mkdir "$tmp/native" "$tmp/adapter" "$tmp/binary"
+  cp -R packages/native/{package.json,dist,binding.d.ts} README.md LICENSE "$tmp/native/"
+  cp -R packages/platform-rust/{package.json,dist,README.md} LICENSE "$tmp/adapter/"
+  cp "$platform"/{package.json,README.md} "packages/native/nestjx.$target.node" LICENSE "$tmp/binary/"
+  for dir in native adapter binary; do
+    (cd "$tmp/$dir" && npm pack --silent --pack-destination ..)
+  done
+fi
+node scripts/verify-tarballs.cjs "$tmp" "$target"
 
 (
 cd "$tmp"
-for archive in *.tgz; do
-  manifest=$(tar -xOf "$archive" package/package.json)
-  if [[ "$manifest" == *workspace:* || "$manifest" == *file:* ]]; then
-    echo "Local dependency in $archive" >&2
-    exit 1
-  fi
-done
 tar -xzf "nestjx-native-$version.tgz"
 for problem in missing incompatible; do
   if [[ "$problem" == incompatible ]]; then

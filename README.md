@@ -2,7 +2,7 @@
 
 NestJX is an independent, community-built HTTP platform for NestJS. It has no official affiliation with NestJS. Rust handles HTTP/1.1 connections, routing and resource limits; Node.js runs the official NestJS application through `@nestjx/platform-rust`. There is no Express or Fastify fallback.
 
-**v0.1.0-rc.1 is unpublished.** The release addon and external tarball install passed locally on Linux x64 GNU. See [compatibility](docs/compatibility.md).
+**v0.1.0-rc.1 is unpublished.** The release addon and external tarball install passed locally on Linux x64 with glibc and musl. See [compatibility](docs/compatibility.md).
 
 ## Run an example
 
@@ -55,8 +55,9 @@ Tune connections for proxy and client reuse. Load test higher request limits onl
 
 | Status | Native targets |
 | --- | --- |
-| Verified locally | `linux-x64-gnu` on Node 24.22.2, with an additional Bun 1.4.5 consumer smoke test |
-| CI configured, pending first successful runs | `linux-arm64-gnu`, `linux-x64-musl`, `linux-arm64-musl`, `darwin-arm64`, `darwin-x64`, `win32-x64-msvc` |
+| Full local suite, including PostgreSQL | `linux-x64-gnu` on Node 24.22.2 and `linux-x64-musl` on Alpine with Node 24.24.0 |
+| Packed consumer in Docker | Both x64 targets plus `linux-arm64-gnu` and `linux-arm64-musl` under QEMU. All four passed on Node 22.24.0, 24.24.0, 26.15.1 and Bun 1.4.5 |
+| Audited and cross-checked, pending native CI | `darwin-arm64`, `darwin-x64`, `win32-x64-msvc` |
 
 [CI](.github/workflows/ci.yml) targets Node 22, 24 and 26 across all seven platforms. A missing or incompatible binding fails at import with OS, architecture, Linux libc and recovery instructions. Keep optional dependencies enabled.
 
@@ -64,20 +65,11 @@ The manual [release workflow](.github/workflows/release.yml) defaults to verific
 
 ## Check and benchmark
 
-```sh
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test
-bun run build
-bun run typecheck
-bun run lint
-bun run test
-bun run test:e2e
-bun run --cwd packages/native build:release
-bun run test:consumer
-```
+Run `bun run ci:local` from the workspace root. It runs [the CI script](scripts/ci.sh), including a frozen Bun install, Rust checks, debug and release builds, typechecking, lint, HTTP tests and an external consumer install. With Docker Compose it starts PostgreSQL on a temporary loopback port and removes the container on exit. Set `POSTGRES_URL` to use an existing **test** database with the [example schema](examples/postgres-api/init.sql). Without either, the live database test is skipped.
 
-The [consumer check](docs/migration.md) requires Bash, tar and npm for packing. The manual [benchmark workflow](.github/workflows/benchmarks.yml) runs the full oha suite.
+The [consumer check](docs/migration.md) requires Bash, tar and npm for packing. To retest the same archives after switching Node versions, run `bun run test:consumer --packed tarballs`. To audit a complete set of seven binaries and two wrappers, run `node scripts/verify-tarballs.cjs tarballs`. Neither command publishes packages.
+
+The manual [benchmark workflow](.github/workflows/benchmarks.yml) runs the full oha suite.
 
 The Phase 7 Linux x64 GNU environment used Node 24.22.2, Bun 1.4.5, NestJS 12.7.2, Rust 1.100.1, and an AMD Ryzen 7 5700G. Four paired rounds alternating baseline and optimized release builds at 64 connections with 256 permits measured median throughput changes of **+13.7% GET JSON**, **+12.4% POST JSON**, and **+16.2% exception responses**. The runner used oha 1.17.0, three-second warm-up and ten-second measured windows, four workers and HTTP/1.1 loopback keep-alive. These short, closed-loop same-host runs exclude TLS and database access. Results apply only to that workload. See [benchmark methodology and caveats](docs/benchmarks.md) and [raw analysis](docs/performance.md).
 

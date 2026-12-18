@@ -28,26 +28,11 @@ jobs:
           pattern: npm-*
           path: tarballs
           merge-multiple: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Check all platform packages and wrappers before approval
-        run: |
-          node <<'JS'
-          const assert = require('node:assert/strict')
-          const { execFileSync } = require('node:child_process')
-          const { readdirSync } = require('node:fs')
-          const { name, version, optionalDependencies } = require('./packages/native/package.json')
-          const expected = new Set([name, '@nestjx/platform-rust', ...Object.keys(optionalDependencies)])
-          assert.equal(expected.size, 9)
-          for (const file of readdirSync('tarballs')) {
-            const pkg = JSON.parse(execFileSync('tar', ['-xOf', 'tarballs/' + file, 'package/package.json']))
-            assert.ok(expected.delete(pkg.name), pkg.name)
-            assert.equal(pkg.version, version)
-            assert.equal(file, pkg.name.slice(1).replace('/', '-') + '-' + version + '.tgz')
-            if (pkg.name === name) assert.deepEqual(pkg.optionalDependencies, optionalDependencies)
-            if (pkg.name === '@nestjx/platform-rust') assert.equal(pkg.dependencies[name], version)
-            if (pkg.name in optionalDependencies) assert.equal(optionalDependencies[pkg.name], version)
-          }
-          assert.equal(expected.size, 0, [...expected].join(', '))
-          JS
+        run: node scripts/verify-tarballs.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: verified-tarballs
