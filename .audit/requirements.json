@@ -41,6 +41,7 @@
       "status": "in_progress",
       "evidence": [
         "evidence/local-validation.json records the passing canonical local validation and focused checks.",
+        "evidence/local-validation.json:security_checks records passing cargo audit and cargo deny checks; fuzzing is blocked by absent fuzz/Cargo.toml, and Miri and sanitizers were not run.",
         "The candidate compression diagnostic was run; the full adapter performance benchmark and full hardening remain incomplete.",
         "Hosted macOS/Windows native-runner proof and post-publication registry install verification remain outstanding."
       ]
@@ -55,7 +56,7 @@
     }
   ],
   "unevaluated_scope": [
-    "Full repository security and correctness review",
+    "Full repository security and correctness review beyond the recorded Cargo dependency checks",
     "Full NestJS compatibility matrix",
     "Full repository security and correctness hardening",
     "Full adapter performance benchmark on the candidate; the compression diagnostic does not satisfy this scope",

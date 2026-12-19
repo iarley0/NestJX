@@ -112,6 +112,46 @@
       "status": "passed"
     }
   ],
+  "security_checks": [
+    {
+      "tool": "cargo audit",
+      "version": "0.23.0",
+      "command": "cargo audit",
+      "status": "passed",
+      "exit_code": 0,
+      "result": "130 locked dependencies checked; advisories pass; no advisories found."
+    },
+    {
+      "tool": "cargo deny",
+      "version": "0.22.2",
+      "command": "cargo deny check",
+      "status": "passed",
+      "exit_code": 0,
+      "result": "Advisories, bans, licenses, and sources checks pass.",
+      "warnings": [
+        "Duplicate windows-sys versions 0.52.0 and 0.61.2 are present.",
+        "The allowed BSD-2-Clause license was not encountered."
+      ]
+    },
+    {
+      "tool": "cargo fuzz",
+      "version": "0.13.2",
+      "command": "cargo fuzz list",
+      "status": "blocked",
+      "exit_code": 1,
+      "result": "No fuzz targets were run because fuzz/Cargo.toml is absent."
+    },
+    {
+      "tool": "Miri",
+      "status": "not_run",
+      "result": "Miri was not run."
+    },
+    {
+      "tool": "sanitizers",
+      "status": "not_run",
+      "result": "Sanitizers were not run."
+    }
+  ],
   "finding_statuses": {
     "NX-AUD-001": "verified",
     "NX-AUD-002": "verified",

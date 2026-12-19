@@ -31,6 +31,10 @@
     {
       "name": "Candidate compression diagnostic benchmark",
       "evidence": "evidence/compression-candidate-meta.json and ../benchmarks/results/compression-2026-12-19T20-15-55.145Z.json"
+    },
+    {
+      "name": "Cargo dependency advisory, policy, and fuzz availability checks",
+      "evidence": "evidence/local-validation.json:security_checks"
     }
   ],
   "candidate_commit_sequence": [
@@ -46,6 +50,7 @@
     }
   ],
   "pending": [
+    "Complete broader repository security hardening; Cargo dependency checks passed, but fuzz targets, Miri, and sanitizers were not run.",
     "Run the full adapter performance benchmark on the candidate; the compression diagnostic is not a substitute and does not establish a competitive claim.",
     "Complete full repository hardening and the full NestJS compatibility matrix.",
     "Obtain hosted macOS and Windows native-runner validation evidence.",
@@ -70,6 +75,7 @@
   ],
   "limits": [
     "The passing local validation does not establish full repository hardening, full compatibility, cross-platform, or release acceptance.",
+    "Cargo audit and cargo deny checks passed with no advisories, but broader security hardening remains incomplete; cargo fuzz could not list targets because fuzz/Cargo.toml is absent, and Miri and sanitizers were not run.",
     "A compression diagnostic benchmark was run on commit 7a2a906bc1cf9aec69807a1f7eb89dfdcad18782; the full adapter benchmark remains pending.",
     "The compression diagnostic covers 32 KiB JSON, uncompressed/gzip/Brotli, and 64 connections; it has no Zstandard scenario or addon/source build hashes and is not a general competitive claim.",
     "Hosted macOS/Windows validation and post-publication registry verification remain outstanding.",
