@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.5.0](https://github.com/iarley0/NestJX/compare/v0.1.0-rc.2...v0.5.0) (2026-12-19)
 
 ### Ecosystem compatibility and resource controls
 
@@ -22,6 +22,12 @@
 - Added opt-in HTTP/2 and prior-knowledge h2c with per-connection stream limits, shared request permits, body limits and timeouts.
 - Added a separate `shutdownTimeout` for HTTP/1.1 keep-alive shutdown and HTTP/2 GOAWAY, including forced cleanup of stalled requests.
 - Updated the native binding version to prevent older addons from silently ignoring TLS options.
+
+### Release engineering
+
+- Synchronized package and workspace crate versions at `0.5.0`, including the Bun and Cargo lockfiles.
+
+## [Unreleased]
 
 ## [0.1.0-rc.2](https://github.com/iarley0/NestJX/compare/v0.1.0-rc.1...v0.1.0-rc.2) (2026-12-19)
 

@@ -1,6 +1,6 @@
 {
   "name": "@nestjx/native",
-  "version": "0.1.0-rc.2",
+  "version": "0.5.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -24,13 +24,13 @@
     "binding.d.ts"
   ],
   "optionalDependencies": {
-    "@nestjx/native-linux-x64-gnu": "0.1.0-rc.2",
-    "@nestjx/native-linux-arm64-gnu": "0.1.0-rc.2",
-    "@nestjx/native-linux-x64-musl": "0.1.0-rc.2",
-    "@nestjx/native-linux-arm64-musl": "0.1.0-rc.2",
-    "@nestjx/native-darwin-arm64": "0.1.0-rc.2",
-    "@nestjx/native-darwin-x64": "0.1.0-rc.2",
-    "@nestjx/native-win32-x64-msvc": "0.1.0-rc.2"
+    "@nestjx/native-linux-x64-gnu": "0.5.0",
+    "@nestjx/native-linux-arm64-gnu": "0.5.0",
+    "@nestjx/native-linux-x64-musl": "0.5.0",
+    "@nestjx/native-linux-arm64-musl": "0.5.0",
+    "@nestjx/native-darwin-arm64": "0.5.0",
+    "@nestjx/native-darwin-x64": "0.5.0",
+    "@nestjx/native-win32-x64-msvc": "0.5.0"
   },
   "napi": {
     "binaryName": "nestjx",
