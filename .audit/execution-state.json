@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "baseline_head": "0140c358eaf6b518001cb6f5dcfa59f3da4a1027",
+  "state": "in_progress",
+  "acceptance_satisfied": false,
+  "completed_slices": [
+    {
+      "name": "Partial repository/workspace/toolchain inventory",
+      "evidence": "inventory.json"
+    },
+    {
+      "name": "Recording baseline command results supplied by baseline agent",
+      "evidence": "baseline.json"
+    },
+    {
+      "name": "Recording examined findings and current status",
+      "evidence": "findings.json"
+    },
+    {
+      "name": "Recording requirement traceability and unevaluated scope",
+      "evidence": "requirements.json"
+    },
+    {
+      "name": "Performance documentation benchmark caveat checked in current working tree",
+      "evidence": "docs/performance.md:3-5"
+    },
+    {
+      "name": "Canonical local validation and focused fix verification",
+      "evidence": "evidence/local-validation.json"
+    }
+  ],
+  "pending": [
+    "Run the extended performance benchmark on the candidate; do not infer comparative gains from correctness tests.",
+    "Complete full repository hardening and the full NestJS compatibility matrix.",
+    "Obtain hosted macOS and Windows native-runner validation evidence.",
+    "After any separately authorized publication, verify installation from the registry."
+  ],
+  "blocked_or_deferred": [
+    {
+      "item": "Cross-platform release validation",
+      "status": "blocked",
+      "reason": "Hosted macOS and Windows native-runner proof has not been supplied."
+    },
+    {
+      "item": "Post-publication registry installation verification",
+      "status": "blocked",
+      "reason": "No publication was requested or performed; registry verification is a post-publication check."
+    },
+    {
+      "item": "Non-URI versioning support",
+      "status": "deferred",
+      "reason": "Explicitly unsupported compatibility feature; no implementation requested in this audit."
+    }
+  ],
+  "limits": [
+    "The passing local validation does not establish full repository hardening, full compatibility, cross-platform, or release acceptance.",
+    "The extended performance benchmark was not run on the candidate.",
+    "Hosted macOS/Windows validation and post-publication registry verification remain outstanding.",
+    "No commit, push, publication, or PR was created.",
+    "No release acceptance or repository-wide hardening completion is claimed."
+  ],
+  "resolution_commits": []
+}

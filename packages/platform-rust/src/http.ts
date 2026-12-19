@@ -12,7 +12,11 @@ export class RustRequest {
   readonly url: string
   readonly query: ReturnType<typeof parse>
   readonly params: Record<string, string>
-  readonly headers: Record<string, string> = Object.create(null)
+  readonly headers: {
+    [name: string]: string | string[] | undefined
+    [name: `x-${string}`]: string | undefined
+    host?: string
+  } = Object.create(null)
   body: unknown
   rawBody?: Buffer
   file?: UploadedFile
@@ -30,8 +34,12 @@ export class RustRequest {
     this.params = request.params
     for (const { name, value } of request.headers) {
       const previous = this.headers[name]
+      if (name === 'set-cookie') {
+        this.headers[name] = previous === undefined ? [value] : [...(Array.isArray(previous) ? previous : [previous]), value]
+        continue
+      }
       const separator = name === 'cookie' ? '; ' : ', '
-      this.headers[name] = previous === undefined ? value : previous + separator + value
+      this.headers[name] = previous === undefined ? value : `${Array.isArray(previous) ? previous.join(separator) : previous}${separator}${value}`
     }
   }
 
@@ -46,9 +54,10 @@ export class RustRequest {
     if (rawBody === undefined) return
     const { body } = request
     if (rawBody) this.rawBody = body
-    const type = this.headers['content-type']?.split(';', 1)[0]?.trim().toLowerCase()
+    const contentTypeHeader = this.headers['content-type']
+    const contentType = Array.isArray(contentTypeHeader) ? contentTypeHeader.join(', ') : contentTypeHeader ?? ''
+    const type = contentType.split(';', 1)[0]?.trim().toLowerCase()
     if (type === 'multipart/form-data' && this.multipart) {
-      const contentType = this.headers['content-type'] ?? ''
       const boundary = /(?:^|;)\s*boundary=(?:"([^"]+)"|([^;\s]+))/i.exec(contentType)
       const marker = boundary?.[1] ?? boundary?.[2]
       if (!marker || marker.length > 70) throw new BadRequestException('Invalid multipart boundary')
@@ -314,7 +323,7 @@ export class RustResponse {
   ) {}
 
   get writableEnded() {
-    return this.ended || this.headersSent
+    return this.ended
   }
 
   get destroyed() {

@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "baseline_head": "0140c358eaf6b518001cb6f5dcfa59f3da4a1027",
+  "branch": "main",
+  "environment": {
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "bun": "1.4.5",
+    "node": "24.22.3",
+    "npm": "11.19.1",
+    "operating_system": "Linux"
+  },
+  "commands": [
+    {
+      "command": "cargo fmt --check",
+      "status": "passed",
+      "duration_seconds": 0.148,
+      "exit_code": 0,
+      "notes": "Reported by baseline agent."
+    },
+    {
+      "command": "cargo metadata --locked --no-deps --format-version 1",
+      "status": "passed",
+      "duration_seconds": 0.015,
+      "exit_code": 0,
+      "notes": "Reported by baseline agent."
+    },
+    {
+      "command": "bun run typecheck",
+      "status": "passed",
+      "duration_seconds": 2.033,
+      "exit_code": 0,
+      "notes": "Reported by baseline agent."
+    },
+    {
+      "command": "bun run lint",
+      "status": "passed",
+      "duration_seconds": 0.566,
+      "exit_code": 0,
+      "notes": "Reported 34 files, 0.566 seconds, exit code 0."
+    },
+    {
+      "command": "node scripts/verify-tarballs.cjs tarballs",
+      "status": "failed",
+      "duration_seconds": null,
+      "exit_code": null,
+      "notes": "Reported failure due to ignored stale local tarballs at 0.1.0-rc.1 versus current 0.5.0 manifest. This is local ignored-artifact drift, not evidence of a current-release artifact failure."
+    },
+    {
+      "command": "cargo test",
+      "status": "not_run",
+      "duration_seconds": null,
+      "exit_code": null,
+      "notes": "Not run by the baseline or audit agents."
+    },
+    {
+      "command": "cargo clippy --all-targets -- -D warnings",
+      "status": "not_run",
+      "duration_seconds": null,
+      "exit_code": null,
+      "notes": "Not run by the baseline or audit agents."
+    },
+    {
+      "command": "native addon build and load verification",
+      "status": "not_run",
+      "duration_seconds": null,
+      "exit_code": null,
+      "notes": "Not run."
+    },
+    {
+      "command": "unit tests and real HTTP end-to-end tests",
+      "status": "not_run",
+      "duration_seconds": null,
+      "exit_code": null,
+      "notes": "Not run."
+    },
+    {
+      "command": "consumer checks",
+      "status": "not_run",
+      "duration_seconds": null,
+      "exit_code": null,
+      "notes": "Not run."
+    }
+  ],
+  "interpretation": [
+    "Passing checks cover formatting, Cargo metadata, TypeScript typechecking, and lint only.",
+    "The stale-tarball check failure must not be represented as a current-release package failure.",
+    "Baseline results do not establish test, build, runtime, cross-platform, or release acceptance.",
+    "This is the original baseline snapshot; subsequent canonical local validation is recorded separately in evidence/local-validation.json."
+  ],
+  "follow_up_validation": "evidence/local-validation.json"
+}

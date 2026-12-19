@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-19",
+  "repository": {
+    "head": "0140c358eaf6b518001cb6f5dcfa59f3da4a1027",
+    "branch": "main",
+    "upstream": "origin/main",
+    "tracked_file_count": 117,
+    "tracked_local_changes_present": true,
+    "preserved_local_changes": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
+    "additional_working_tree_changes_present": true
+  },
+  "structure": {
+    "rust_crates": [
+      "nestjx-core",
+      "nestjx-http",
+      "nestjx-router",
+      "nestjx-napi"
+    ],
+    "javascript_workspace": "Bun workspace with packages and examples"
+  },
+  "verified_toolchain": {
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "bun": "1.4.5",
+    "node": "24.22.3",
+    "npm": "11.19.1"
+  },
+  "audit_scope": {
+    "workstreams_examined": [
+      "CI test execution",
+      "streamed HEAD request resource cleanup",
+      "Node response writableEnded semantics",
+      "repeated Set-Cookie response headers",
+      "performance benchmark documentation",
+      "release platform and registry validation evidence",
+      "non-URI versioning compatibility status"
+    ],
+    "scope_limitations": [
+      "This is a partial repository audit, not a full-repository security, correctness, compatibility, or release-readiness review.",
+      "No tests, clippy, native addon builds, consumer checks, or real HTTP end-to-end tests were run by these audit agents.",
+      "Delegated fixes are not confirmed by this audit; changed working-tree files are not treated as proof of correctness.",
+      "Release publication was not requested and was not performed."
+    ],
+    "excluded": [
+      "Source, tests, documentation, manifests, workflows, and user instruction files",
+      "Ignored local files and local tarball artifacts",
+      "Machine-private paths, secrets, raw logs, and bulky benchmark result contents"
+    ]
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "schema_version": "1.0",
+  "canonical_command": "bun run ci:local",
+  "canonical_status": "passed",
+  "canonical_notes": [
+    "The canonical command executed scripts/ci.sh end-to-end and passed on rerun with a 600-second timeout.",
+    "A previous 120-second attempt timed out; it is not a validation failure.",
+    "Completion duration was not available."
+  ],
+  "canonical_results": [
+    {
+      "command": "cargo fmt --check",
+      "status": "passed"
+    },
+    {
+      "command": "cargo clippy --locked --all-targets -- -D warnings",
+      "status": "passed"
+    },
+    {
+      "command": "cargo test --locked",
+      "status": "passed",
+      "result": "19 passed"
+    },
+    {
+      "command": "frozen Bun install",
+      "status": "passed"
+    },
+    {
+      "command": "bun run build",
+      "status": "passed"
+    },
+    {
+      "command": "bun run typecheck",
+      "status": "passed",
+      "notes": "Passed after the type fix."
+    },
+    {
+      "command": "bun run lint",
+      "status": "passed",
+      "result": "34 files"
+    },
+    {
+      "command": "native release build",
+      "status": "passed"
+    },
+    {
+      "command": "bun run test",
+      "status": "passed",
+      "result": "65 passed across 11 files"
+    },
+    {
+      "command": "bun run test:e2e",
+      "status": "passed",
+      "result": "27 passed across 6 files; PostgreSQL ran via Docker Compose with no skip"
+    },
+    {
+      "command": "bun run test:consumer tarballs",
+      "status": "passed",
+      "result": "Package/tarball diagnostics and Node 24.22.3 + Bun 1.4.5 GET, POST, and shutdown checks passed."
+    }
+  ],
+  "focused_results": [
+    {
+      "command": "cargo test -p nestjx-http --test server",
+      "status": "passed",
+      "result": "13 passed"
+    },
+    {
+      "command": "cargo test -p nestjx-napi",
+      "status": "passed",
+      "result": "0 tests"
+    },
+    {
+      "command": "cargo clippy -p nestjx-napi --all-targets -- -D warnings",
+      "status": "passed"
+    },
+    {
+      "command": "cargo test --workspace --locked --all-features",
+      "status": "passed",
+      "result": "19 passed"
+    },
+    {
+      "command": "native addon build",
+      "status": "passed"
+    },
+    {
+      "command": "bunx vitest run packages/native/test/http.test.ts",
+      "status": "passed",
+      "result": "13 passed, including streamed HEAD and repeated wire Set-Cookie coverage"
+    },
+    {
+      "command": "adapter Vitest",
+      "status": "passed",
+      "result": "9 passed"
+    },
+    {
+      "command": "adapter TypeScript typecheck",
+      "status": "passed"
+    },
+    {
+      "command": "workspace typecheck, lint, package build, and consumer smoke",
+      "status": "passed"
+    },
+    {
+      "command": "streamed HEAD leak verification",
+      "status": "passed",
+      "result": "20 native requests; stream and request metrics verified"
+    }
+  ],
+  "finding_statuses": {
+    "NX-AUD-001": "verified",
+    "NX-AUD-002": "verified",
+    "NX-AUD-003": "verified",
+    "NX-AUD-004": "verified",
+    "NX-AUD-005": "fixed",
+    "NX-AUD-006": "blocked",
+    "NX-AUD-007": "deferred"
+  },
+  "remaining": [
+    "Full repository hardening and the full NestJS compatibility matrix are incomplete.",
+    "The extended performance benchmark has not been run on the candidate.",
+    "Hosted macOS/Windows native-runner validation has not been run.",
+    "Post-publication registry installation is blocked pending authorized publication; no publication occurred.",
+    "Vitest had one skipped test in an earlier run; canonical results above report the supplied passed counts only."
+  ],
+  "acceptance_satisfied": false
+}

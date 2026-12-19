@@ -1,4 +1,5 @@
 import { StreamableFile } from '@nestjs/common'
+import { PassThrough } from 'node:stream'
 import { SSE_METADATA } from '@nestjs/common/internal'
 import { AbstractHttpAdapter } from '@nestjs/core'
 import { expect, it } from 'vitest'
@@ -93,6 +94,22 @@ it('streams StreamableFile responses with headers and formats Prometheus metrics
   expect(() => new RustAdapter({ requestId: { header: 'content-length' } })).toThrow('framing')
 })
 
+it('reports writableEnded only after a stream completes', async () => {
+  const adapter = new RustAdapter()
+  const stream = new PassThrough()
+  const response = new RustResponse()
+
+  adapter.reply(response, new StreamableFile(stream))
+  stream.write('first chunk')
+
+  expect(response.headersSent).toBe(true)
+  expect(response.writableEnded).toBe(false)
+
+  stream.end()
+  await response.finished
+  expect(response.writableEnded).toBe(true)
+})
+
 it('reads the original URL and host and preserves raw JSON when requested', () => {
   const adapter = new RustAdapter()
   const input = {
@@ -118,6 +135,25 @@ it('reads the original URL and host and preserves raw JSON when requested', () =
   expect(req.query.tag).toEqual(['1', 'a b'])
   expect(req.body).toEqual({ ok: true })
   expect(req.rawBody).toBe(input.body)
+})
+
+it('preserves repeated incoming set-cookie headers as an array', () => {
+  const req = new RustRequest({
+    id: '1',
+    httpVersionMajor: 1,
+    method: 'GET',
+    path: '/',
+    route: '/',
+    params: {},
+    query: '',
+    body: Buffer.alloc(0),
+    headers: [
+      { name: 'set-cookie', value: 'first=1' },
+      { name: 'set-cookie', value: 'second=2' },
+    ],
+  })
+
+  expect(req.headers['set-cookie']).toEqual(['first=1', 'second=2'])
 })
 
 it('commits exactly once and preserves repeated headers after replacement', async () => {

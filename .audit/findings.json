@@ -1,0 +1,287 @@
+{
+  "schema_version": "1.0",
+  "baseline_head": "0140c358eaf6b518001cb6f5dcfa59f3da4a1027",
+  "findings": [
+    {
+      "id": "NX-AUD-001",
+      "category": "correctness",
+      "title": "Pull request CI does not run tests",
+      "severity": "P1",
+      "confidence": "confirmed",
+      "status": "verified",
+      "locations": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "symbol": "quick job",
+          "line_start": 32,
+          "line_end": 56
+        },
+        {
+          "file": "scripts/ci-light.sh",
+          "symbol": "CI command sequence",
+          "line_start": 3,
+          "line_end": 9
+        }
+      ],
+      "expected_behavior": "Pull request CI should execute the relevant test suites so regressions fail the CI check.",
+      "observed_behavior": "At baseline, the examined PR CI workflow and its lightweight script did not run tests. The workflow now invokes the lightweight CI script, which runs `cargo test --locked` and `bun run test`.",
+      "reproduction": {
+        "command": null,
+        "expected_exit_code": null,
+        "observed_exit_code": null,
+        "notes": "Finding established by source inspection; no reproducing command was run."
+      },
+      "root_cause": "The baseline PR CI path omitted test execution; the workflow/script was updated to include the Rust and Bun test suites.",
+      "implementation_strategy": "Update the PR CI workflow/script to run the appropriate tests and ensure failures propagate as CI failures.",
+      "acceptance_tests": [
+        "Inspect the workflow execution plan and confirm tests run on pull requests.",
+        "Run the configured CI test command successfully.",
+        "Confirm an intentionally failing test causes the CI job to fail."
+      ],
+      "dependencies": [],
+      "evidence": [
+        "Source locations listed above.",
+        "`.github/workflows/ci.yml` -> `scripts/ci-light.sh` now runs `cargo test --locked` and `bun run test`; both pass in canonical local validation."
+      ],
+      "resolution_commit": null
+    },
+    {
+      "id": "NX-AUD-002",
+      "category": "correctness",
+      "title": "Streamed HEAD response may retain active stream and NAPI permit",
+      "severity": "P1",
+      "confidence": "confirmed",
+      "status": "verified",
+      "locations": [
+        {
+          "file": "crates/nestjx-napi/src/lib.rs",
+          "symbol": "Reply::start_stream",
+          "line_start": 340,
+          "line_end": 389
+        },
+        {
+          "file": "crates/nestjx-http/src/lib.rs",
+          "symbol": "ResponseBody::Stream HEAD response branch",
+          "line_start": 824,
+          "line_end": 840
+        },
+        {
+          "file": "packages/native/src/index.ts",
+          "symbol": "NativeStreamWriter.end and abort",
+          "line_start": 145,
+          "line_end": 153
+        },
+        {
+          "file": "packages/native/src/index.ts",
+          "symbol": "NativeControl.startStream",
+          "line_start": 169,
+          "line_end": 187
+        },
+        {
+          "file": "packages/native/src/index.ts",
+          "symbol": "NativeResponse stream lifecycle",
+          "line_start": 427,
+          "line_end": 433
+        }
+      ],
+      "expected_behavior": "A streamed HEAD response should terminate without retaining JS active-stream state or a NAPI permit after the response is complete.",
+      "observed_behavior": "The original inspected streamed HEAD path could retain activeStreams state and its associated NAPI permit. The completion path has since been fixed and independently verified with 20 native HEAD requests and stream/request metrics.",
+      "reproduction": {
+        "command": null,
+        "expected_exit_code": null,
+        "observed_exit_code": null,
+        "notes": "Source-based finding; no runtime reproduction or tests were run."
+      },
+      "root_cause": "The streamed HEAD response completion path did not reliably close stream tracking and release its associated permit.",
+      "implementation_strategy": "Ensure the HEAD response completion path closes stream state and releases the permit exactly once, including cancellation and empty-body cases.",
+      "acceptance_tests": [
+        "Add a real native HTTP test for streamed HEAD completion.",
+        "Verify active stream tracking and permit counts return to baseline after repeated HEAD requests.",
+        "Exercise cancellation/client disconnect and empty-stream cases without leaks or double release."
+      ],
+      "dependencies": [
+        "Native HTTP lifecycle test harness"
+      ],
+      "evidence": [
+        "Source locations listed above.",
+        "The streamed HEAD fix was independently reviewed and verified with 20 native requests and stream/request metrics; focused native server, addon, and HTTP tests pass."
+      ],
+      "resolution_commit": null
+    },
+    {
+      "id": "NX-AUD-003",
+      "category": "compatibility",
+      "title": "writableEnded semantics do not match Node response behavior",
+      "severity": "P2",
+      "confidence": "confirmed",
+      "status": "verified",
+      "locations": [
+        {
+          "file": "packages/platform-rust/src/http.ts",
+          "symbol": "RustResponse.writableEnded",
+          "line_start": 322,
+          "line_end": 324
+        },
+        {
+          "file": "packages/platform-rust/src/http.ts",
+          "symbol": "RustResponse.ensureStreamStarted",
+          "line_start": 486,
+          "line_end": 503
+        }
+      ],
+      "expected_behavior": "The adapter's writableEnded property should reflect whether response.end() has been called, rather than a broader or different response state.",
+      "observed_behavior": "The original adapter mapping did not accurately represent Node's end-called semantics. `writableEnded` now tracks whether `end()` was called, and adapter tests pass.",
+      "reproduction": {
+        "command": null,
+        "expected_exit_code": null,
+        "observed_exit_code": null,
+        "notes": "Source-based finding; no behavioral test was run."
+      },
+      "root_cause": "The adapter's writableEnded state mapping did not preserve the expected Node response lifecycle semantics.",
+      "implementation_strategy": "Track or derive the end-called state consistently with the Node response contract and cover relevant lifecycle transitions.",
+      "acceptance_tests": [
+        "Test writableEnded before end(), immediately after end(), and after finish/close transitions.",
+        "Compare behavior to the corresponding Node response contract."
+      ],
+      "dependencies": [],
+      "evidence": [
+        "Source locations listed above.",
+        "`RustResponse.writableEnded` now tracks the ended state; adapter tests pass."
+      ],
+      "resolution_commit": null
+    },
+    {
+      "id": "NX-AUD-004",
+      "category": "compatibility",
+      "title": "Repeated incoming Set-Cookie request headers are comma-combined",
+      "severity": "P2",
+      "confidence": "confirmed",
+      "status": "verified",
+      "locations": [
+        {
+          "file": "packages/platform-rust/src/http.ts",
+          "symbol": "RustRequest header conversion",
+          "line_start": 31,
+          "line_end": 35
+        }
+      ],
+      "expected_behavior": "Repeated incoming Set-Cookie request header values should remain distinct and be represented as an array on the request headers object.",
+      "observed_behavior": "The original incoming request-header conversion comma-combined repeated Set-Cookie values. Values are now preserved as an array; adapter and real native wire/NAPI tests pass.",
+      "reproduction": {
+        "command": null,
+        "expected_exit_code": null,
+        "observed_exit_code": null,
+        "notes": "Source-based finding; no behavioral test was run."
+      },
+      "root_cause": "Incoming request header conversion combined repeated values with a comma separator instead of preserving repeated Set-Cookie values distinctly.",
+      "implementation_strategy": "Preserve each incoming Set-Cookie value distinctly as an array through request-header conversion, and validate with multiple values.",
+      "acceptance_tests": [
+        "Send a request containing two or more Set-Cookie header fields.",
+        "Verify the NestJS request headers expose distinct Set-Cookie values as an array without comma-joining."
+      ],
+      "dependencies": [
+        "Incoming request-header conversion"
+      ],
+      "evidence": [
+        "Compatibility source report identifies packages/platform-rust/src/http.ts:31-35 as repeated incoming request Set-Cookie header conversion.",
+        "Adapter tests and real native wire/NAPI tests verify repeated incoming Set-Cookie values remain distinct."
+      ],
+      "resolution_commit": null
+    },
+    {
+      "id": "NX-AUD-005",
+      "category": "documentation",
+      "title": "Performance documentation had a benchmark-evidence contradiction",
+      "severity": "P2",
+      "confidence": "confirmed",
+      "status": "fixed",
+      "locations": [
+        {
+          "file": "docs/performance.md",
+          "symbol": "Native compression benchmark status",
+          "line_start": 3,
+          "line_end": 5
+        }
+      ],
+      "expected_behavior": "Documentation should accurately distinguish compression correctness coverage from comparative performance evidence and state benchmark limitations.",
+      "observed_behavior": "The current working-tree text states that the preliminary run did not include Zstandard, lacks reproducibility metadata, and is insufficient for comparative performance claims; it also warns not to infer gains from correctness tests.",
+      "reproduction": {
+        "command": null,
+        "expected_exit_code": null,
+        "observed_exit_code": null,
+        "notes": "Verified by reading the current working-tree documentation; no benchmark command was run."
+      },
+      "root_cause": "Earlier benchmark wording contradicted the available benchmark coverage/evidence.",
+      "implementation_strategy": "Correct the benchmark status text and clearly state its incomplete coverage and limitations.",
+      "acceptance_tests": [
+        "Review docs/performance.md and confirm claims match the described benchmark coverage.",
+        "Do not present the preliminary run as reproducible comparative performance evidence."
+      ],
+      "dependencies": [],
+      "evidence": [
+        "Current working-tree docs/performance.md:3-5; read-verified, but the documentation change is uncommitted."
+      ],
+      "resolution_commit": null
+    },
+    {
+      "id": "NX-AUD-006",
+      "category": "release",
+      "title": "Cross-platform and post-publication release validation evidence is incomplete",
+      "severity": "P2",
+      "confidence": "confirmed",
+      "status": "blocked",
+      "locations": [],
+      "expected_behavior": "Release validation should include hosted native-runner proof for macOS and Windows and a post-publication registry installation check before claiming those release checks complete.",
+      "observed_behavior": "The supplied discovery report says macOS/Windows hosted native-runner proof and post-publication registry install verification remain outstanding. No release publication was requested or performed.",
+      "reproduction": {
+        "command": null,
+        "expected_exit_code": null,
+        "observed_exit_code": null,
+        "notes": "Status comes from the verified discovery report; those checks were not run by this audit."
+      },
+      "root_cause": "Required platform and registry evidence has not yet been collected.",
+      "implementation_strategy": "Run and retain the required hosted platform validation and, after an authorized publication, verify installation from the registry.",
+      "acceptance_tests": [
+        "Capture successful native-runner validation on macOS and Windows.",
+        "After an authorized publication, install the published package from the registry in a clean consumer environment."
+      ],
+      "dependencies": [
+        "Hosted macOS and Windows runners",
+        "Authorized release publication before registry installation validation"
+      ],
+      "evidence": [
+        "Verified discovery report; platform and registry checks remain pending.",
+        "The supplied report referenced README.md without a line range, so no source location is asserted."
+      ],
+      "resolution_commit": null
+    },
+    {
+      "id": "NX-AUD-007",
+      "category": "compatibility",
+      "title": "Non-URI versioning is explicitly unsupported",
+      "severity": "P3",
+      "confidence": "confirmed",
+      "status": "deferred",
+      "locations": [],
+      "expected_behavior": "If this compatibility behavior is required in a future scope, NestJS non-URI versioning should be implemented and tested; it must not currently be represented as supported.",
+      "observed_behavior": "Non-URI versioning is explicitly unsupported, while existing source and tests cover significant portions of the Nest lifecycle.",
+      "reproduction": {
+        "command": null,
+        "expected_exit_code": null,
+        "observed_exit_code": null,
+        "notes": "Compatibility status from the verified discovery report; no additional test was run."
+      },
+      "root_cause": "Non-URI versioning support is outside the currently implemented compatibility scope.",
+      "implementation_strategy": "Keep the unsupported status explicit; implement only if separately prioritized and add compatibility tests before claiming support.",
+      "acceptance_tests": [
+        "Ensure public support claims continue to exclude non-URI versioning until implementation and tests exist.",
+        "If implemented in future, add tests for the supported NestJS non-URI versioning modes."
+      ],
+      "dependencies": [],
+      "evidence": [
+        "Verified discovery report."
+      ],
+      "resolution_commit": null
+    }
+  ]
+}
