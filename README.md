@@ -1,8 +1,8 @@
 # NestJX
 
-NestJX is an independent, community-built HTTP platform for NestJS. It has no official affiliation with NestJS. Rust handles HTTP/1.1, optional TLS and HTTP/2, routing, bounded response streaming, observability and resource limits. Node.js runs the official NestJS application through `nestjx`. There is no Express or Fastify fallback.
+NestJX is an independent, community-built HTTP platform for NestJS. It has no official affiliation with NestJS. Rust handles HTTP/1.1 and HTTP/2 (TLS via rustls/ALPN or h2c), graceful GOAWAY shutdown, bounded response streaming, request IDs, tracing, Prometheus metrics, optional native compression, bounded multipart uploads and routing/resource limits. Node.js runs the official NestJS application through `nestjx`. There is no Express or Fastify fallback.
 
-**v0.1.0-rc.1 is published** on npm with the `rc` tag. The release workflow verified all nine tarballs across every supported platform. See [compatibility](docs/compatibility.md).
+The stable release has not been published. The native addon and packed consumer install have been verified locally on Linux x64 with glibc and musl. See [compatibility](docs/compatibility.md).
 
 ## Run an example
 
@@ -67,17 +67,18 @@ At 1,024 open TCP connections, `maxConnections` pauses new accepts. Idle keep-al
 
 Tune connections for proxy and client reuse. Load test higher request limits only with CPU, memory and database pool headroom. Watch tail latency, 503s, `adapter.getMetrics()` and `/metrics` via `adapter.getPrometheusMetrics()`. See [configuration](docs/configuration.md) for ranges, streaming backpressure, observability options and the bounded Node-API queue.
 
-## v0.1.0-rc.1 release verification
+## Release verification
 
 | Status | Native targets |
 | --- | --- |
-| Full local suite, including PostgreSQL | `linux-x64-gnu` on Node 24.22.2 and `linux-x64-musl` on Alpine with Node 24.24.0 |
-| Packed consumer in Docker | Both x64 targets plus `linux-arm64-gnu` and `linux-arm64-musl` under QEMU. All four passed on Node 22.24.0, 24.24.0, 26.15.1 and Bun 1.4.5 |
-| Audited and cross-checked, pending native CI | `darwin-arm64`, `darwin-x64`, `win32-x64-msvc` |
+| Full local suite, including PostgreSQL | `linux-x64-gnu` on Node 24.22.2; `linux-x64-musl` on Alpine with Node 24.24.0 |
+| Packed consumer in Docker, including QEMU emulation | `linux-x64-gnu`, `linux-x64-musl`, `linux-arm64-gnu`, `linux-arm64-musl` on Node 22.24.0, 24.24.0, 26.15.1 and Bun 1.4.5 |
+| Hosted Actions release build and tarball audit | All seven native targets passed across Node 22, 24 and 26 for the published prerelease; stable `v0.5.0` verification is pending |
+| Stable release native-runner verification still pending | Must pass the `v0.5.0` release workflow on `darwin-arm64`, `darwin-x64`, and `win32-x64-msvc` |
 
 [CI](.github/workflows/ci.yml) targets Node 22, 24 and 26 across all seven platforms. A missing or incompatible binding fails at import with OS, architecture, Linux libc and recovery instructions. Keep optional dependencies enabled.
 
-Conventional commits on `main` create or update a version [release pull request](docs/releasing.md). It keeps the public package and native package versions synchronized. After merging it, run the manual [release workflow](.github/workflows/release.yml): it defaults to verification only, and publishing requires an explicit publish run plus approval from the `npm-release` environment.
+Conventional commits on `main` create or update a version [release pull request](docs/releasing.md). It keeps the public package and native package versions synchronized. After merging it, run the manual [Release npm packages workflow](.github/workflows/release.yml): it defaults to verification only, and publishing requires an explicit publish run plus approval from the `npm-release` environment.
 
 ## Check and benchmark
 

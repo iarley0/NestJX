@@ -9,8 +9,7 @@ opens or updates one release pull request:
 - `feat:` proposes a minor bump.
 - A breaking change proposes the next breaking-version bump.
 
-NestJX is currently in the `rc` prerelease channel. Release Please advances the
-`rc` number and keeps the monorepo version, `nestjx`, `@nestjx/native`, and all
+Release Please keeps the monorepo version, `nestjx`, `@nestjx/native`, and all
 seven platform dependencies on the same version. It also updates `bun.lock` and
 the changelog.
 Commits such as `chore:` do not request a release.
@@ -19,9 +18,10 @@ Review and merge the release pull request to record the new versions and tag.
 The repository must allow GitHub Actions to create pull requests
 (**Settings → Actions → General → Workflow permissions**).
 
-When the RC is ready to become stable, change the Release Please configuration
-from prerelease mode to the default versioning strategy. Subsequent release
-pull requests then propose stable SemVer versions.
+The one-time stable `v0.5.0` preparation uses `release-as` to select that exact
+version while leaving the manifest's published prerelease history intact. Remove
+the `release-as` override after the stable release so later pull requests use
+normal SemVer bumps.
 
 ## Build, verify and publish
 

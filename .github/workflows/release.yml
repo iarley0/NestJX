@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish verified tarballs with the rc tag after environment approval
+        description: Publish verified stable tarballs with the latest tag after environment approval
         type: boolean
         required: true
         default: false
@@ -17,7 +17,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  guard:
+    name: main-only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Allow release only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "Release/publish is allowed only from refs/heads/main (got $GITHUB_REF)." >&2
+          exit 1
+
   build:
+    needs: guard
     uses: ./.github/workflows/ci.yml
     with:
       release: true
