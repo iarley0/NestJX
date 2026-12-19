@@ -1,4 +1,4 @@
-name: Release candidate packages
+name: Release npm packages
 
 on:
   workflow_dispatch:
@@ -25,6 +25,8 @@ jobs:
   verify:
     needs: build
     runs-on: ubuntu-24.04
+    outputs:
+      npm_tag: ${{ steps.release-metadata.outputs.npm_tag }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -35,6 +37,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Select npm dist-tag from package version
+        id: release-metadata
+        run: |
+          version=$(node -p "require('./packages/platform-rust/package.json').version")
+          if [[ "$version" == *-* ]]; then
+            echo "npm_tag=rc" >> "$GITHUB_OUTPUT"
+          else
+            echo "npm_tag=latest" >> "$GITHUB_OUTPUT"
+          fi
       - name: Check all platform packages and wrappers before approval
         run: node scripts/verify-tarballs.cjs
       - uses: actions/upload-artifact@v4
@@ -60,9 +71,11 @@ jobs:
           name: verified-tarballs
           path: tarballs
       - name: Publish platform binaries before wrappers using npm trusted publishing
+        env:
+          NPM_TAG: ${{ needs.verify.outputs.npm_tag }}
         run: |
           for package in tarballs/nestjx-native-[a-z]*.tgz; do
-            npm publish --access public --tag rc "./$package"
+            npm publish --access public --tag "$NPM_TAG" "./$package"
           done
-          npm publish --access public --tag rc ./tarballs/nestjx-native-[0-9]*.tgz
-          npm publish --access public --tag rc ./tarballs/nestjx-[0-9]*.tgz
+          npm publish --access public --tag "$NPM_TAG" ./tarballs/nestjx-native-[0-9]*.tgz
+          npm publish --access public --tag "$NPM_TAG" ./tarballs/nestjx-[0-9]*.tgz

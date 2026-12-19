@@ -2,7 +2,7 @@
 
 NestJX is an independent, community-built HTTP platform for NestJS. It has no official affiliation with NestJS. Rust handles HTTP/1.1, optional TLS and HTTP/2, routing, bounded response streaming, observability and resource limits. Node.js runs the official NestJS application through `nestjx`. There is no Express or Fastify fallback.
 
-**v0.1.0-rc.1 is unpublished.** The release addon and external tarball install passed locally on Linux x64 with glibc and musl. See [compatibility](docs/compatibility.md).
+**v0.1.0-rc.1 is published** on npm with the `rc` tag. The release workflow verified all nine tarballs across every supported platform. See [compatibility](docs/compatibility.md).
 
 ## Run an example
 
@@ -77,7 +77,7 @@ Tune connections for proxy and client reuse. Load test higher request limits onl
 
 [CI](.github/workflows/ci.yml) targets Node 22, 24 and 26 across all seven platforms. A missing or incompatible binding fails at import with OS, architecture, Linux libc and recovery instructions. Keep optional dependencies enabled.
 
-The manual [release workflow](.github/workflows/release.yml) defaults to verification only. Review all nine tarballs before tagging. For publication, configure required reviewers on the `npm-release` environment and npm trusted publishing for every package. Only an explicit publish run uses the `rc` dist-tag.
+Conventional commits on `main` create or update a version [release pull request](docs/releasing.md). It keeps the public package and native package versions synchronized. After merging it, run the manual [release workflow](.github/workflows/release.yml): it defaults to verification only, and publishing requires an explicit publish run plus approval from the `npm-release` environment.
 
 ## Check and benchmark
 
