@@ -22,7 +22,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
-import { RustAdapter, type RustResponse } from '@nestjx/platform-rust'
+import { RustAdapter, type RustResponse } from 'nestjx'
 import { IsString } from 'class-validator'
 import { expect, it } from 'vitest'
 

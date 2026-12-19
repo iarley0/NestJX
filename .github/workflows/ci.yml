@@ -150,5 +150,5 @@ jobs:
           name: npm-wrappers
           path: |
             tarballs/nestjx-native-[0-9]*.tgz
-            tarballs/nestjx-platform-rust-*.tgz
+            tarballs/nestjx-[0-9]*.tgz
           if-no-files-found: error

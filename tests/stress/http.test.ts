@@ -2,7 +2,7 @@ import 'reflect-metadata'
 import { connect } from 'node:net'
 import { Controller, Get, type INestApplication, Module, Post, Res } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
-import { RustAdapter, type RustResponse } from '@nestjx/platform-rust'
+import { RustAdapter, type RustResponse } from 'nestjx'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 let entered: PromiseWithResolvers<void>

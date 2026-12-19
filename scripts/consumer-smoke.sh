@@ -7,9 +7,10 @@ trap 'rm -rf "$tmp"' EXIT
 target=$(node -p 'process.platform + "-" + process.arch + (process.platform === "linux" ? (process.report.getReport().header.glibcVersionRuntime ? "-gnu" : "-musl") : process.platform === "win32" ? "-msvc" : "")')
 version=$(node -p 'require("./packages/native/package.json").version')
 if [[ "${1:-}" == --packed ]]; then
-  for package in native "native-$target" platform-rust; do
+  for package in native "native-$target"; do
     cp "${2:?Expected archive directory}/nestjx-$package-$version.tgz" "$tmp/"
   done
+  cp "${2:?Expected archive directory}/nestjx-$version.tgz" "$tmp/"
   shift 2
 else
   bun run --cwd packages/native napi create-npm-dirs
@@ -50,7 +51,7 @@ cat > package.json <<JSON
     "@nestjx/native-$target": "file:../nestjx-native-$target-$version.tgz"
   },
   "dependencies": {
-    "@nestjx/platform-rust": "file:../nestjx-platform-rust-$version.tgz",
+    "nestjx": "file:../nestjx-$version.tgz",
     "@nestjs/common": "12.7.2",
     "@nestjs/core": "12.7.2",
     "reflect-metadata": "0.2.2",
@@ -60,7 +61,7 @@ cat > package.json <<JSON
 JSON
 bun install --ignore-scripts
 cat > consumer.mts <<'TS'
-import { RustAdapter } from '@nestjx/platform-rust'
+import { RustAdapter } from 'nestjx'
 const adapter = new RustAdapter({ maxConcurrentRequests: 128 })
 const active: number | undefined = adapter.metrics()?.active
 TS
@@ -70,7 +71,7 @@ import 'reflect-metadata'
 import assert from 'node:assert/strict'
 import { Body, Controller, Get, Module, Post } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
-import { RustAdapter } from '@nestjx/platform-rust'
+import { RustAdapter } from 'nestjx'
 
 class SmokeController {
   get() { return { ok: true } }

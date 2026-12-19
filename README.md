@@ -1,6 +1,6 @@
 # NestJX
 
-NestJX is an independent, community-built HTTP platform for NestJS. It has no official affiliation with NestJS. Rust handles HTTP/1.1, optional TLS and HTTP/2, routing, bounded response streaming, observability and resource limits. Node.js runs the official NestJS application through `@nestjx/platform-rust`. There is no Express or Fastify fallback.
+NestJX is an independent, community-built HTTP platform for NestJS. It has no official affiliation with NestJS. Rust handles HTTP/1.1, optional TLS and HTTP/2, routing, bounded response streaming, observability and resource limits. Node.js runs the official NestJS application through `nestjx`. There is no Express or Fastify fallback.
 
 **v0.1.0-rc.1 is unpublished.** The release addon and external tarball install passed locally on Linux x64 with glibc and musl. See [compatibility](docs/compatibility.md).
 
@@ -34,7 +34,7 @@ curl -H "Authorization: Bearer $token" http://127.0.0.1:3002/admin
 ```ts
 import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
-import { RustAdapter } from '@nestjx/platform-rust'
+import { RustAdapter } from 'nestjx'
 import { AppModule } from './app.module.js'
 
 const app = await NestFactory.create(AppModule, new RustAdapter({

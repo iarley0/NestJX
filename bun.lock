@@ -14,7 +14,6 @@
         "@nestjs/platform-node": "12.7.2",
         "@nestjs/swagger": "^12.1.3",
         "@nestjx/hello-world": "workspace:*",
-        "@nestjx/platform-rust": "workspace:*",
         "@types/compression": "^1.8.1",
         "@types/express": "5.0.6",
         "@types/node": "24.19.5",
@@ -22,6 +21,7 @@
         "class-transformer": "0.5.1",
         "class-validator": "0.15.1",
         "compression": "^1.8.2",
+        "nestjx": "workspace:*",
         "pg": "8.16.3",
         "reflect-metadata": "0.2.2",
         "rxjs": "7.8.2",
@@ -34,7 +34,7 @@
       "dependencies": {
         "@nestjs/common": "12.7.2",
         "@nestjs/core": "12.7.2",
-        "@nestjx/platform-rust": "workspace:*",
+        "nestjx": "workspace:*",
         "reflect-metadata": "0.2.2",
         "rxjs": "7.8.2",
       },
@@ -44,7 +44,7 @@
       "dependencies": {
         "@nestjs/common": "12.7.2",
         "@nestjs/core": "12.7.2",
-        "@nestjx/platform-rust": "workspace:*",
+        "nestjx": "workspace:*",
         "reflect-metadata": "0.2.2",
         "rxjs": "7.8.2",
       },
@@ -54,7 +54,7 @@
       "dependencies": {
         "@nestjs/common": "12.7.2",
         "@nestjs/core": "12.7.2",
-        "@nestjx/platform-rust": "workspace:*",
+        "nestjx": "workspace:*",
         "pg": "8.16.3",
         "reflect-metadata": "0.2.2",
         "rxjs": "7.8.2",
@@ -65,9 +65,9 @@
       "dependencies": {
         "@nestjs/common": "12.7.2",
         "@nestjs/core": "12.7.2",
-        "@nestjx/platform-rust": "workspace:*",
         "class-transformer": "0.5.1",
         "class-validator": "0.15.1",
+        "nestjx": "workspace:*",
         "reflect-metadata": "0.2.2",
         "rxjs": "7.8.2",
       },
@@ -89,7 +89,7 @@
       },
     },
     "packages/platform-rust": {
-      "name": "@nestjx/platform-rust",
+      "name": "nestjx",
       "version": "0.1.0-rc.1",
       "dependencies": {
         "@nestjx/native": "0.1.0-rc.1",
@@ -325,8 +325,6 @@
     "@nestjx/hello-world": ["@nestjx/hello-world@workspace:examples/hello-world"],
 
     "@nestjx/native": ["@nestjx/native@workspace:packages/native"],
-
-    "@nestjx/platform-rust": ["@nestjx/platform-rust@workspace:packages/platform-rust"],
 
     "@nestjx/postgres-api": ["@nestjx/postgres-api@workspace:examples/postgres-api"],
 
@@ -703,6 +701,8 @@
     "napi-windows-process-start-time": ["napi-windows-process-start-time@0.1.0", "", { "os": "win32", "cpu": [ "x64", "arm64", ] }, "sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw=="],
 
     "negotiator": ["negotiator@0.6.5", "", {}, "sha512-vW9jHoEh5h9LhFq1ty5UHkTKj41A4KXFxNhGt9NjLgftg+90zM0JztED16gRa9p+b/8R36ACwBTomlsQVgXnFQ=="],
+
+    "nestjx": ["nestjx@workspace:packages/platform-rust"],
 
     "object-assign": ["object-assign@4.1.1", "", {}, "sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg=="],
 

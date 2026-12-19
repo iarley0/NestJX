@@ -31,11 +31,11 @@ import {
 import { NestFactory } from '@nestjs/core'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { AppModule } from '@nestjx/hello-world'
-import { RustAdapter, type RustAdapterOptions, type RustResponse } from '@nestjx/platform-rust'
+import { RustAdapter, type RustAdapterOptions, type RustResponse } from 'nestjx'
 import { map } from 'rxjs'
 import { createHash } from 'node:crypto'
 import { zstdDecompressSync } from 'node:zlib'
-import type { RustRequest } from '@nestjx/platform-rust'
+import type { RustRequest } from 'nestjx'
 import { afterEach, expect, it } from 'vitest'
 
 const entered = Promise.withResolvers<void>()

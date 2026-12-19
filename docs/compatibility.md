@@ -44,7 +44,7 @@ Install `@nestjs/swagger` in the application with its chosen package manager, th
 
 ```ts
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
-import { RustAdapter } from '@nestjx/platform-rust'
+import { RustAdapter } from 'nestjx'
 
 const app = await NestFactory.create(AppModule, new RustAdapter())
 const config = new DocumentBuilder().setTitle('My API').setVersion('1.0').build()

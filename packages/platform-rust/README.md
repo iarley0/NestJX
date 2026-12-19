@@ -1,4 +1,4 @@
-# @nestjx/platform-rust
+# nestjx
 
 Run a NestJS 12 application on the NestJX Rust HTTP/1.1 server. From the workspace
 root, use Node.js 24 and the pinned Bun workspace tools.
@@ -17,7 +17,7 @@ A missing or incompatible addon fails at import.
 ```ts
 import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
-import { RustAdapter } from '@nestjx/platform-rust'
+import { RustAdapter } from 'nestjx'
 import { AppModule } from './app.module.js'
 
 const app = await NestFactory.create(AppModule, new RustAdapter({

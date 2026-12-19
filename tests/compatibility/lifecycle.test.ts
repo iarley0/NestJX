@@ -32,7 +32,7 @@ import {
   VersioningType,
 } from '@nestjs/common'
 import { HttpAdapterHost, NestFactory, Reflector, REQUEST } from '@nestjs/core'
-import { RustAdapter, type RustRequest, type RustResponse } from '@nestjx/platform-rust'
+import { RustAdapter, type RustRequest, type RustResponse } from 'nestjx'
 import { Type } from 'class-transformer'
 import { IsInt, Min } from 'class-validator'
 import { map, of } from 'rxjs'

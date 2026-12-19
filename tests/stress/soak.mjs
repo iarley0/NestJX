@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'
-import { RustAdapter } from '@nestjx/platform-rust'
+import { RustAdapter } from 'nestjx'
 import { start } from '../../benchmarks/dist/app.mjs'
 import { measure, scenarios } from '../../benchmarks/dist/scripts/load.mjs'
 
