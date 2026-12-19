@@ -43,7 +43,7 @@
         "Source locations listed above.",
         "`.github/workflows/ci.yml` -> `scripts/ci-light.sh` now runs `cargo test --locked` and `bun run test`; both pass in canonical local validation."
       ],
-      "resolution_commit": null
+      "resolution_commit": "7a2a906bc1cf9aec69807a1f7eb89dfdcad18782"
     },
     {
       "id": "NX-AUD-002",
@@ -106,7 +106,7 @@
         "Source locations listed above.",
         "The streamed HEAD fix was independently reviewed and verified with 20 native requests and stream/request metrics; focused native server, addon, and HTTP tests pass."
       ],
-      "resolution_commit": null
+      "resolution_commit": "7a2a906bc1cf9aec69807a1f7eb89dfdcad18782"
     },
     {
       "id": "NX-AUD-003",
@@ -148,7 +148,7 @@
         "Source locations listed above.",
         "`RustResponse.writableEnded` now tracks the ended state; adapter tests pass."
       ],
-      "resolution_commit": null
+      "resolution_commit": "7a2a906bc1cf9aec69807a1f7eb89dfdcad18782"
     },
     {
       "id": "NX-AUD-004",
@@ -186,7 +186,7 @@
         "Compatibility source report identifies packages/platform-rust/src/http.ts:31-35 as repeated incoming request Set-Cookie header conversion.",
         "Adapter tests and real native wire/NAPI tests verify repeated incoming Set-Cookie values remain distinct."
       ],
-      "resolution_commit": null
+      "resolution_commit": "7a2a906bc1cf9aec69807a1f7eb89dfdcad18782"
     },
     {
       "id": "NX-AUD-005",
@@ -221,7 +221,7 @@
       "evidence": [
         "Current working-tree docs/performance.md:3-5; read-verified, but the documentation change is uncommitted."
       ],
-      "resolution_commit": null
+      "resolution_commit": "7a2a906bc1cf9aec69807a1f7eb89dfdcad18782"
     },
     {
       "id": "NX-AUD-006",

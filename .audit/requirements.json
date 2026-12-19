@@ -41,7 +41,7 @@
       "status": "in_progress",
       "evidence": [
         "evidence/local-validation.json records the passing canonical local validation and focused checks.",
-        "Full hardening and the extended performance benchmark remain incomplete.",
+        "The candidate compression diagnostic was run; the full adapter performance benchmark and full hardening remain incomplete.",
         "Hosted macOS/Windows native-runner proof and post-publication registry install verification remain outstanding."
       ]
     },
@@ -58,7 +58,7 @@
     "Full repository security and correctness review",
     "Full NestJS compatibility matrix",
     "Full repository security and correctness hardening",
-    "Extended performance benchmark on the candidate",
+    "Full adapter performance benchmark on the candidate; the compression diagnostic does not satisfy this scope",
     "Cross-platform release validation beyond the supplied outstanding evidence"
   ],
   "acceptance_warning": "No repository-wide acceptance, complete hardening, or release readiness is claimed."

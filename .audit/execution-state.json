@@ -27,10 +27,26 @@
     {
       "name": "Canonical local validation and focused fix verification",
       "evidence": "evidence/local-validation.json"
+    },
+    {
+      "name": "Candidate compression diagnostic benchmark",
+      "evidence": "evidence/compression-candidate-meta.json and ../benchmarks/results/compression-2026-12-19T20-15-55.145Z.json"
+    }
+  ],
+  "candidate_commit_sequence": [
+    {
+      "commit": "0140c358eaf6b518001cb6f5dcfa59f3da4a1027",
+      "role": "audit baseline",
+      "branch": "main"
+    },
+    {
+      "commit": "7a2a906bc1cf9aec69807a1f7eb89dfdcad18782",
+      "role": "current source candidate; compression benchmarked",
+      "branch": "feat/nestjx-release-hardening"
     }
   ],
   "pending": [
-    "Run the extended performance benchmark on the candidate; do not infer comparative gains from correctness tests.",
+    "Run the full adapter performance benchmark on the candidate; the compression diagnostic is not a substitute and does not establish a competitive claim.",
     "Complete full repository hardening and the full NestJS compatibility matrix.",
     "Obtain hosted macOS and Windows native-runner validation evidence.",
     "After any separately authorized publication, verify installation from the registry."
@@ -54,7 +70,8 @@
   ],
   "limits": [
     "The passing local validation does not establish full repository hardening, full compatibility, cross-platform, or release acceptance.",
-    "The extended performance benchmark was not run on the candidate.",
+    "A compression diagnostic benchmark was run on commit 7a2a906bc1cf9aec69807a1f7eb89dfdcad18782; the full adapter benchmark remains pending.",
+    "The compression diagnostic covers 32 KiB JSON, uncompressed/gzip/Brotli, and 64 connections; it has no Zstandard scenario or addon/source build hashes and is not a general competitive claim.",
     "Hosted macOS/Windows validation and post-publication registry verification remain outstanding.",
     "No commit, push, publication, or PR was created.",
     "No release acceptance or repository-wide hardening completion is claimed."

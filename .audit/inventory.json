@@ -34,15 +34,15 @@
       "CI test execution",
       "streamed HEAD request resource cleanup",
       "Node response writableEnded semantics",
-      "repeated Set-Cookie response headers",
+      "repeated incoming request Set-Cookie headers",
       "performance benchmark documentation",
       "release platform and registry validation evidence",
       "non-URI versioning compatibility status"
     ],
     "scope_limitations": [
       "This is a partial repository audit, not a full-repository security, correctness, compatibility, or release-readiness review.",
-      "No tests, clippy, native addon builds, consumer checks, or real HTTP end-to-end tests were run by these audit agents.",
-      "Delegated fixes are not confirmed by this audit; changed working-tree files are not treated as proof of correctness.",
+      "Initial discovery-only agents did not run tests, clippy, native addon builds, consumer checks, or real HTTP end-to-end tests; subsequent implementation validation passed `bun run ci:local` and focused native/adapter checks (see `.audit/evidence/local-validation.json`).",
+      "Delegated fixes were unconfirmed during initial discovery; subsequent validation confirmed NX-AUD-001–005 as verified/fixed (see `.audit/findings.json` and `.audit/evidence/local-validation.json`); NX-AUD-006 remains blocked and NX-AUD-007 deferred.",
       "Release publication was not requested and was not performed."
     ],
     "excluded": [
