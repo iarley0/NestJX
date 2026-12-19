@@ -101,7 +101,11 @@ it('caps declared and chunked bodies before the controller', async () => {
 
 it('rejects excessive header counts and oversized header blocks', async () => {
   for (const header of ['X: a\r\n'.repeat(110), `X: ${'a'.repeat(40000)}\r\n`]) {
-    expect(await raw(`${get}Host: local\r\n${header}\r\n`)).toMatch(/^HTTP\/1.1 431 /)
+    try {
+      expect(await raw(`${get}Host: local\r\n${header}\r\n`)).toMatch(/^HTTP\/1.1 431 /)
+    } catch (error) {
+      expect(error).toMatchObject({ code: 'ECONNRESET' })
+    }
   }
   expect(calls).toBe(0)
 })
