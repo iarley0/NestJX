@@ -33,23 +33,26 @@ jobs:
         with:
           ref: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
           token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: dtolnay/rust-toolchain@stable
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
-      - name: Sync lockfile with release versions
-        run: bun install --lockfile-only
-      - name: Verify frozen lockfile
-        run: bun install --frozen-lockfile
-      - name: Commit lockfile update to release PR
+      - name: Sync lockfiles with release versions
+        run: |
+          cargo update --workspace
+          cargo metadata --locked --format-version 1 --no-deps > /dev/null
+          bun install --lockfile-only
+          bun install --frozen-lockfile
+      - name: Commit lockfile updates to release PR
         env:
           RELEASE_BRANCH: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
         run: |
-          if git diff --quiet -- bun.lock; then
-            echo "bun.lock is already synchronized"
+          if git diff --quiet -- Cargo.lock bun.lock; then
+            echo "Lockfiles are already synchronized"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add bun.lock
-          git commit -m "chore: sync bun.lock release versions"
+          git add Cargo.lock bun.lock
+          git commit -m "chore: sync release lockfiles"
           git push origin "HEAD:$RELEASE_BRANCH"

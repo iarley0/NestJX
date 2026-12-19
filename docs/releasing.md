@@ -9,9 +9,9 @@ opens or updates one release pull request:
 - `feat:` proposes a minor bump.
 - A breaking change proposes the next breaking-version bump.
 
-Release Please keeps the monorepo version, `nestjx`, `@nestjx/native`, and all
-seven platform dependencies on the same version. It also updates `bun.lock` and
-the changelog.
+Release Please keeps the monorepo version, `nestjx`, `@nestjx/native`, all seven
+platform dependencies, and the workspace crates on the same version. The release
+workflow synchronizes and verifies `bun.lock` and `Cargo.lock`.
 Commits such as `chore:` do not request a release.
 
 Review and merge the release pull request to record the new versions and tag.
