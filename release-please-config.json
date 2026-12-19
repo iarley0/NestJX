@@ -2,12 +2,10 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "bootstrap-sha": "cd89f14e4cbf07ecdd56a9e31b32db05c67b2c50",
   "include-component-in-tag": false,
-  "versioning": "prerelease",
-  "prerelease": true,
-  "prerelease-type": "rc",
   "packages": {
     ".": {
       "release-type": "simple",
+      "release-as": "0.5.0",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         {
@@ -59,6 +57,31 @@
           "type": "json",
           "path": "packages/platform-rust/package.json",
           "jsonpath": "$.dependencies['@nestjx/native']"
+        },
+        {
+          "type": "toml",
+          "path": "Cargo.toml",
+          "jsonpath": "$.workspace.package.version"
+        },
+        {
+          "type": "toml",
+          "path": "Cargo.lock",
+          "jsonpath": "$.package[?(@.name == 'nestjx-core')].version"
+        },
+        {
+          "type": "toml",
+          "path": "Cargo.lock",
+          "jsonpath": "$.package[?(@.name == 'nestjx-router')].version"
+        },
+        {
+          "type": "toml",
+          "path": "Cargo.lock",
+          "jsonpath": "$.package[?(@.name == 'nestjx-http')].version"
+        },
+        {
+          "type": "toml",
+          "path": "Cargo.lock",
+          "jsonpath": "$.package[?(@.name == 'nestjx-napi')].version"
         }
       ]
     }
