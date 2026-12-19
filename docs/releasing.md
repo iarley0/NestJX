@@ -18,10 +18,9 @@ Review and merge the release pull request to record the new versions and tag.
 The repository must allow GitHub Actions to create pull requests
 (**Settings → Actions → General → Workflow permissions**).
 
-The one-time stable `v0.5.0` preparation uses `release-as` to select that exact
-version while leaving the manifest's published prerelease history intact. Remove
-the `release-as` override after the stable release so later pull requests use
-normal SemVer bumps.
+The one-time stable `v0.5.0` preparation used `release-as` to select that exact
+version while leaving the manifest's published prerelease history intact. The
+override has been removed; future release pull requests use normal SemVer bumps.
 
 ## Build, verify and publish
 
