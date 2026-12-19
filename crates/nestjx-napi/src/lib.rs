@@ -234,19 +234,27 @@ impl StreamWriter {
 
 type StreamCloseFn = ThreadsafeFunction<i64, (), i64, Status, false, false>;
 
+struct StreamingState {
+    on_stream_close: Arc<StreamCloseFn>,
+    stream_seq: AtomicU64,
+    stream_channel_capacity: usize,
+}
+
 #[napi]
 pub struct Reply {
     pending: Option<(oneshot::Sender<ServerResponse>, OwnedSemaphorePermit)>,
     stream_id: u64,
-    stream_channel_capacity: usize,
-    on_stream_close: Arc<StreamCloseFn>,
+    streaming: Arc<StreamingState>,
 }
 
 impl fmt::Debug for Reply {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Reply")
             .field("stream_id", &self.stream_id)
-            .field("stream_channel_capacity", &self.stream_channel_capacity)
+            .field(
+                "stream_channel_capacity",
+                &self.streaming.stream_channel_capacity,
+            )
             .field("pending", &self.pending.is_some())
             .finish_non_exhaustive()
     }
@@ -335,7 +343,7 @@ impl Reply {
         if tx.is_closed() {
             return Ok(None);
         }
-        let (chunk_tx, chunk_rx) = mpsc::channel(self.stream_channel_capacity);
+        let (chunk_tx, chunk_rx) = mpsc::channel(self.streaming.stream_channel_capacity);
         let (abort_tx, abort_rx) = oneshot::channel();
         let clean_eof = Arc::new(AtomicBool::new(false));
         let closed_by_js = Arc::new(AtomicBool::new(false));
@@ -344,7 +352,7 @@ impl Reply {
         let stop_tx = Arc::new(stop_tx);
         let stream_id = self.stream_id;
         let stream_id_i64 = i64::try_from(stream_id).unwrap_or(i64::MAX);
-        let on_stream_close = self.on_stream_close.clone();
+        let on_stream_close = self.streaming.on_stream_close.clone();
         let stop_tx_drop = stop_tx.clone();
         let on_close: Box<dyn FnOnce(StreamCloseReason) + Send + Sync> = Box::new(move |reason| {
             let _ = stop_tx_drop.send(true);
@@ -392,11 +400,9 @@ type Handler = ThreadsafeFunction<DispatchArgs, (), DispatchArgs, Status, false,
 
 async fn dispatch(
     handler: Arc<Handler>,
-    on_stream_close: Arc<StreamCloseFn>,
     capacity: Arc<Semaphore>,
     queue: Option<Arc<Semaphore>>,
-    stream_seq: Arc<AtomicU64>,
-    stream_channel_capacity: usize,
+    streaming: Arc<StreamingState>,
     req: Request,
 ) -> std::result::Result<ServerResponse, DispatchError> {
     // Keep JS work bounded even when the HTTP future is already gone.
@@ -409,7 +415,7 @@ async fn dispatch(
         None => None,
     };
     let (tx, rx) = oneshot::channel();
-    let stream_id = stream_seq.fetch_add(1, Relaxed) + 1;
+    let stream_id = streaming.stream_seq.fetch_add(1, Relaxed) + 1;
     let request = NativeRequest {
         id: req.id.to_string(),
         http_version_major: if req.version == Version::HTTP_2 { 2 } else { 1 },
@@ -431,8 +437,7 @@ async fn dispatch(
     let reply = Reply {
         pending: Some((tx, permit)),
         stream_id,
-        stream_channel_capacity,
-        on_stream_close,
+        streaming,
     };
     handler
         .call_async_catch((request, reply).into())
@@ -661,17 +666,17 @@ pub async fn listen(
     let queue =
         (limits.max_concurrent_requests > QUEUE_SIZE).then(|| Arc::new(Semaphore::new(QUEUE_SIZE)));
     let handler = Arc::new(handler);
-    let on_stream_close = Arc::new(on_stream_close);
-    let stream_seq = Arc::new(AtomicU64::new(0));
-    let stream_channel_capacity = limits.stream_channel_capacity;
+    let streaming = Arc::new(StreamingState {
+        on_stream_close: Arc::new(on_stream_close),
+        stream_seq: AtomicU64::new(0),
+        stream_channel_capacity: limits.stream_channel_capacity,
+    });
     let server = Server::bind_with_config(address, config, tls, router, move |req| {
         dispatch(
             handler.clone(),
-            on_stream_close.clone(),
             capacity.clone(),
             queue.clone(),
-            stream_seq.clone(),
-            stream_channel_capacity,
+            streaming.clone(),
             req,
         )
     })
