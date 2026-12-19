@@ -96,7 +96,11 @@ jobs:
           FROM rust:alpine
           COPY --from=node /usr/local/ /usr/local/
           COPY --from=oven/bun:1.4.5-alpine /usr/local/bin/bun /usr/local/bin/
-          RUN apk add --no-cache bash build-base clang tar && rustup component add rustfmt clippy
+          RUN apk add --no-cache bash build-base clang tar && \
+            if [ "$(uname -m)" = aarch64 ]; then \
+              ln -s "$(command -v gcc)" /usr/local/bin/aarch64-linux-musl-gcc; \
+            fi && \
+            rustup component add rustfmt clippy
           ENV RUSTUP_TOOLCHAIN=$RUST_VERSION
           ENV RUSTFLAGS="-C target-feature=-crt-static"
           DOCKER

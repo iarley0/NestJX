@@ -34,6 +34,7 @@ import { AppModule } from '@nestjx/hello-world'
 import { RustAdapter, type RustAdapterOptions, type RustResponse } from '@nestjx/platform-rust'
 import { map } from 'rxjs'
 import { createHash } from 'node:crypto'
+import { zstdDecompressSync } from 'node:zlib'
 import type { RustRequest } from '@nestjx/platform-rust'
 import { afterEach, expect, it } from 'vitest'
 
@@ -301,7 +302,15 @@ it('negotiates native response compression and preserves the decoded JSON payloa
     })
     expect(response.headers.get('content-encoding')).toBe(encoding)
     expect(response.headers.get('vary')).toContain('Accept-Encoding')
-    expect(await response.json()).toEqual({ value: 'x'.repeat(8192) })
+    let body: unknown
+    if (encoding === 'zstd') {
+      const bytes = Buffer.from(await response.arrayBuffer())
+      const decoded = bytes[0] === 0x7b ? bytes : zstdDecompressSync(bytes)
+      body = JSON.parse(decoded.toString())
+    } else {
+      body = await response.json()
+    }
+    expect(body).toEqual({ value: 'x'.repeat(8192) })
   }
 })
 
