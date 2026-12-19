@@ -2,7 +2,7 @@
   "name": "@nestjx/platform-rust",
   "version": "0.1.0-rc.1",
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/1arley/NestJX.git", "directory": "packages/platform-rust" },
+  "repository": { "type": "git", "url": "https://github.com/iarley0/NestJX.git", "directory": "packages/platform-rust" },
   "engines": { "node": ">=22" },
   "type": "module",
   "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
