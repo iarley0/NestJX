@@ -1,19 +1,32 @@
 {
   "name": "nestjx",
-  "version": "0.1.0-rc.1",
+  "version": "0.1.0-rc.2",
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/iarley0/NestJX.git", "directory": "packages/platform-rust" },
-  "engines": { "node": ">=22" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/iarley0/NestJX.git",
+    "directory": "packages/platform-rust"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "type": "module",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "@nestjx/native": "0.1.0-rc.1",
+    "@nestjx/native": "0.1.0-rc.2",
     "cors": "2.8.6",
     "path-to-regexp": "8.4.2"
   },

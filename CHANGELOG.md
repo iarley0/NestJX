@@ -24,6 +24,13 @@
 - Added a separate `shutdownTimeout` for HTTP/1.1 keep-alive shutdown and HTTP/2 GOAWAY, including forced cleanup of stalled requests.
 - Updated the native binding version to prevent an older addon from silently ignoring TLS. Rebuild the addon and wrapper together.
 
+## [0.1.0-rc.2](https://github.com/iarley0/NestJX/compare/v0.1.0-rc.1...v0.1.0-rc.2) (2026-12-19)
+
+
+### Features
+
+* **release:** automate package version bumps ([#3](https://github.com/iarley0/NestJX/issues/3)) ([57a5879](https://github.com/iarley0/NestJX/commit/57a5879659a3d42a9ad40a625cba78371621f3f4))
+
 ## v0.1.0-rc.1 (unpublished)
 
 ### Verified locally on Linux x64 GNU
