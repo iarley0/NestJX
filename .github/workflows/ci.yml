@@ -81,6 +81,17 @@ jobs:
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
+      - if: ${{ !matrix.platform.alpine }}
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ${{ matrix.platform.name }}-node-${{ matrix.node }}
+      - if: ${{ !matrix.platform.alpine }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ matrix.platform.name }}-node-${{ matrix.node }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-${{ matrix.platform.name }}-node-${{ matrix.node }}-
       - if: matrix.platform.name == 'linux-x64-gnu' && matrix.node == 24
         run: |
           docker compose -f examples/postgres-api/docker-compose.yml up -d --wait
@@ -89,8 +100,20 @@ jobs:
         shell: bash
         run: bash scripts/ci.sh
       - if: matrix.platform.alpine
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.bun/install/cache
+            target
+          key: cargo-bun-${{ runner.os }}-${{ matrix.platform.name }}-node-${{ matrix.node }}-${{ hashFiles('Cargo.lock', 'bun.lock') }}
+          restore-keys: |
+            cargo-bun-${{ runner.os }}-${{ matrix.platform.name }}-node-${{ matrix.node }}-
+      - if: matrix.platform.alpine
         name: Build and exercise the addon under musl
         run: |
+          mkdir -p "$HOME/.cargo/registry" "$HOME/.cargo/git" "$HOME/.bun/install/cache" "$PWD/target"
           docker build -t nestjx-ci - <<'DOCKER'
           FROM node:${{ matrix.node }}-alpine AS node
           FROM rust:alpine
@@ -104,7 +127,13 @@ jobs:
           ENV RUSTUP_TOOLCHAIN=$RUST_VERSION
           ENV RUSTFLAGS="-C target-feature=-crt-static"
           DOCKER
-          docker run --rm -v "$PWD:/repo" -w /repo nestjx-ci bash -ec '
+          docker run --rm \
+            -v "$PWD:/repo" \
+            -v "$HOME/.cargo/registry:/root/.cargo/registry" \
+            -v "$HOME/.cargo/git:/root/.cargo/git" \
+            -v "$HOME/.bun/install/cache:/root/.bun/install/cache" \
+            -v "$PWD/target:/repo/target" \
+            -w /repo nestjx-ci bash -ec '
             # NAPI-RS uses the machine ID to coordinate concurrent filesystem writes.
             tr -d "-" < /proc/sys/kernel/random/uuid > /etc/machine-id
             exec bash scripts/ci.sh

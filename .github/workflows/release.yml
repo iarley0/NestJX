@@ -62,7 +62,7 @@ jobs:
       - name: Publish platform binaries before wrappers using npm trusted publishing
         run: |
           for package in tarballs/nestjx-native-[a-z]*.tgz; do
-            npm publish --access public --tag rc "$package"
+            npm publish --access public --tag rc "./$package"
           done
-          npm publish --access public --tag rc tarballs/nestjx-native-[0-9]*.tgz
-          npm publish --access public --tag rc tarballs/nestjx-platform-rust-*.tgz
+          npm publish --access public --tag rc ./tarballs/nestjx-native-[0-9]*.tgz
+          npm publish --access public --tag rc ./tarballs/nestjx-platform-rust-*.tgz
