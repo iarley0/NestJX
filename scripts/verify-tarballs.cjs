@@ -4,7 +4,7 @@ const { readdirSync } = require('node:fs')
 const { name, version, optionalDependencies } = require('../packages/native/package.json')
 
 const [, , cwd = 'tarballs', target] = process.argv
-const adapter = '@nestjx/platform-rust'
+const adapter = 'nestjx'
 const platforms = Object.keys(optionalDependencies)
 assert.equal(platforms.length, 7)
 for (const platform of platforms) assert.equal(optionalDependencies[platform], version, platform)
@@ -17,7 +17,8 @@ for (const file of readdirSync(cwd).filter(file => file.endsWith('.tgz'))) {
   const pkg = JSON.parse(manifest)
   assert.ok(expected.delete(pkg.name), pkg.name)
   assert.equal(pkg.version, version)
-  assert.equal(file, `${pkg.name.slice(1).replace('/', '-')}-${version}.tgz`)
+  const packageName = pkg.name.startsWith('@') ? pkg.name.slice(1).replace('/', '-') : pkg.name
+  assert.equal(file, `${packageName}-${version}.tgz`)
   const files = ['package.json', 'README.md', 'LICENSE']
   if (pkg.name === name) {
     assert.deepEqual(pkg.optionalDependencies, optionalDependencies)

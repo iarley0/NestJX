@@ -22,7 +22,7 @@ import {
   StreamableFile,
 } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
-import { RustAdapter, type RustAdapterOptions, type RustRequest } from '@nestjx/platform-rust'
+import { RustAdapter, type RustAdapterOptions, type RustRequest } from 'nestjx'
 import { finalize, interval, map, type Observable, Subject } from 'rxjs'
 import { afterEach, expect, it, vi } from 'vitest'
 

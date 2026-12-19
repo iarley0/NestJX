@@ -6,7 +6,7 @@
 | :--- | :--- |
 | **Nome do projeto** | NestJX |
 | **Nome do repositório** | `nestjx/nestjx` |
-| **Pacote principal** | `@nestjx/platform-rust` |
+| **Pacote principal** | `nestjx` |
 | **Licença sugerida** | MIT |
 | **Categoria** | Open source, Backend Infrastructure, Developer Tools, Native HTTP Runtime |
 
@@ -70,14 +70,14 @@ A meta é permitir que uma aplicação existente utilize o NestJX alterando prin
 ### Instalação
 
 ```bash
-npm install @nestjx/platform-rust
+npm install nestjx
 ```
 
 ### Exemplo de `main.ts`
 
 ```typescript
 import { NestFactory } from '@nestjs/core';
-import { RustAdapter } from '@nestjx/platform-rust';
+import { RustAdapter } from 'nestjx';
 import { AppModule } from './app.module';
 
 async function bootstrap() {

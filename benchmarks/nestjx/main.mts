@@ -1,4 +1,4 @@
-import { RustAdapter } from '@nestjx/platform-rust'
+import { RustAdapter } from 'nestjx'
 import { start } from '../app.mjs'
 
 await start(

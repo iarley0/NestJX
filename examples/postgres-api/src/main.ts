@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
-import { RustAdapter } from '@nestjx/platform-rust'
+import { RustAdapter } from 'nestjx'
 import { AppModule } from './app.module.js'
 
 const app = await NestFactory.create(AppModule, new RustAdapter())

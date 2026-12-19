@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**NestJX** (*"The NestJS you love. Powered by Rust."*) is an independent, community-built, open-source native Rust HTTP platform for existing NestJS applications (`@nestjx/platform-rust`).
+**NestJX** (*"The NestJS you love. Powered by Rust."*) is an independent, community-built, open-source native Rust HTTP platform for existing NestJS applications (`nestjx`).
 
 - **Core mission:** Preserve the official NestJS developer experience (TypeScript, controllers, services, modules, decorators, DI, guards, pipes, interceptors, exception filters) while moving HTTP networking, parsing, routing, connection management, and backpressure into a native Rust core connected via Node-API (`NAPI-RS`).
 - **Not a new framework:** Do not build a NestJS clone or replace Node.js in `v0.1.x`. Always integrate with the official NestJS `AbstractHttpAdapter`.
@@ -16,7 +16,7 @@ HTTP Client
   -> Rust Router (Matchit)
   -> Request Validation & Resource Limits
   -> Node-API Bridge (NAPI-RS, async thread-safe dispatch)
-  -> NestJX HTTP Adapter (@nestjx/platform-rust)
+  -> NestJX HTTP Adapter (nestjx)
   -> Official NestJS Request Lifecycle (Guards, Pipes, Interceptors, Filters)
   -> Application Controller & Services (Node.js)
   -> Response Bridge

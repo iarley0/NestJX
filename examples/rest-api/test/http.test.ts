@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core'
-import { RustAdapter } from '@nestjx/platform-rust'
+import { RustAdapter } from 'nestjx'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { AppModule } from '../src/app.module.js'
 
