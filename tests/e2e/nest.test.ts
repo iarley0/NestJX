@@ -22,15 +22,19 @@ import {
   Put,
   Query,
   Redirect,
+  Req,
   Res,
   UseFilters,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { AppModule } from '@nestjx/hello-world'
 import { RustAdapter, type RustAdapterOptions, type RustResponse } from '@nestjx/platform-rust'
 import { map } from 'rxjs'
+import { createHash } from 'node:crypto'
+import type { RustRequest } from '@nestjx/platform-rust'
 import { afterEach, expect, it } from 'vitest'
 
 const entered = Promise.withResolvers<void>()
@@ -112,6 +116,26 @@ class TestController {
   @Get('failure')
   failure() {
     throw new Error('private details')
+  }
+
+  @Get('large')
+  large() {
+    return { value: 'x'.repeat(8192) }
+  }
+
+  @Post('upload')
+  upload(@Req() req: RustRequest) {
+    const file = req.file
+    return {
+      fields: req.body,
+      file: file && {
+        fieldname: file.fieldname,
+        originalname: file.originalname,
+        mimetype: file.mimetype,
+        size: file.size,
+        sha256: createHash('sha256').update(file.buffer).digest('hex'),
+      },
+    }
   }
 
   @Get('slow')
@@ -262,6 +286,94 @@ it('enforces native byte limits and timeouts and discards late results', async (
     slow.resolve()
   }
   expect(await (await post('abc')).text()).toBe('abc')
+})
+
+it('negotiates native response compression and preserves the decoded JSON payload', async () => {
+  const url = await start({ compression: true })
+  const encodings: [string, string][] = [
+    ['gzip', 'gzip;q=1, br;q=0.5'],
+    ['br', 'br;q=1, gzip;q=0.2'],
+    ['zstd', 'zstd;q=1, identity;q=0.1'],
+  ]
+  for (const [encoding, acceptEncoding] of encodings) {
+    const response = await fetch(`${url}/api/test/large`, {
+      headers: { 'accept-encoding': acceptEncoding },
+    })
+    expect(response.headers.get('content-encoding')).toBe(encoding)
+    expect(response.headers.get('vary')).toContain('Accept-Encoding')
+    expect(await response.json()).toEqual({ value: 'x'.repeat(8192) })
+  }
+})
+
+it('serves a generated OpenAPI document and Swagger UI assets over RustAdapter', async () => {
+  app = await NestFactory.create(TestModule, new RustAdapter(), {
+    logger: false,
+    abortOnError: false,
+  })
+  const document = SwaggerModule.createDocument(
+    app,
+    new DocumentBuilder().setTitle('NestJX API').setVersion('1.0').build(),
+  )
+  SwaggerModule.setup('docs', app, document)
+  await app.listen(0, '127.0.0.1')
+  const url = await app.getUrl()
+  const json = await fetch(`${url}/docs-json`)
+  expect(json.status).toBe(200)
+  expect(await json.json()).toMatchObject({
+    info: { title: 'NestJX API', version: '1.0' },
+    openapi: expect.any(String),
+  })
+  const ui = await fetch(`${url}/docs`)
+  expect(ui.status).toBe(200)
+  expect(await ui.text()).toContain('swagger-ui')
+  const asset = await fetch(`${url}/docs/swagger-ui-bundle.js`)
+  expect(asset.status).toBe(200)
+  expect(asset.headers.get('content-type')).toContain('javascript')
+  expect((await asset.arrayBuffer()).byteLength).toBeGreaterThan(1000)
+})
+
+it('parses bounded multipart text fields and preserves binary upload metadata and bytes', async () => {
+  const url = await start({
+    maxBodySize: 4096,
+    multipart: { maxFileSize: 1024, maxFiles: 1, maxFields: 2, maxFieldSize: 32 },
+  })
+  const bytes = Buffer.from([0, 255, 128, 13, 10, 42])
+  const form = new FormData()
+  form.set('note', 'hello')
+  form.set('asset', new Blob([bytes], { type: 'application/octet-stream' }), 'sample.bin')
+  const response = await fetch(`${url}/api/test/upload`, { method: 'POST', body: form })
+  expect(response.status).toBe(201)
+  expect(await response.json()).toEqual({
+    fields: { note: 'hello' },
+    file: {
+      fieldname: 'asset',
+      originalname: 'sample.bin',
+      mimetype: 'application/octet-stream',
+      size: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+    },
+  })
+  const oversized = new FormData()
+  oversized.set('asset', new Blob([Buffer.alloc(1100)]), 'big.bin')
+  expect((await fetch(`${url}/api/test/upload`, { method: 'POST', body: oversized })).status).toBe(413)
+  const tooMany = new FormData()
+  tooMany.set('one', '1')
+  tooMany.set('two', '2')
+  tooMany.set('three', '3')
+  expect((await fetch(`${url}/api/test/upload`, { method: 'POST', body: tooMany })).status).toBe(413)
+  const tooManyFiles = new FormData()
+  tooManyFiles.set('first', new Blob(['1']), 'first.bin')
+  tooManyFiles.set('second', new Blob(['2']), 'second.bin')
+  expect((await fetch(`${url}/api/test/upload`, { method: 'POST', body: tooManyFiles })).status).toBe(413)
+  const largeField = new FormData()
+  largeField.set('note', 'x'.repeat(33))
+  expect((await fetch(`${url}/api/test/upload`, { method: 'POST', body: largeField })).status).toBe(413)
+  const malformed = await fetch(`${url}/api/test/upload`, {
+    method: 'POST',
+    headers: { 'content-type': 'multipart/form-data; boundary=broken' },
+    body: '--broken\r\nnot-a-content-disposition\r\n\r\nx\r\n--broken--',
+  })
+  expect(malformed.status).toBe(400)
 })
 
 it('drains a running handler and closes the listener on app.close()', async () => {

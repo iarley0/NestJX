@@ -3,7 +3,14 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
   workflow_call:
     inputs:
       release:
@@ -18,10 +25,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   quick:
     name: quick / linux-x64-gnu / Node 24
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')) || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -41,7 +52,7 @@ jobs:
 
   check:
     name: ${{ matrix.platform.name }} / Node ${{ matrix.node }}
-    if: github.event_name == 'workflow_call' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_call' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
     strategy:
       fail-fast: false
       matrix:

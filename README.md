@@ -59,6 +59,10 @@ new RustAdapter({
 
 Both credentials also accept in-memory PEM strings or Buffers. Setting `http2: true` without TLS enables prior-knowledge h2c alongside HTTP/1.1. `RustAdapter` also supports bounded `StreamableFile` and `@Sse()` streaming (`streamChannelCapacity`), configurable `x-request-id` propagation (`requestId`), structured Rust `tracing`, and runtime/Prometheus metrics via `adapter.getMetrics()` and `adapter.getPrometheusMetrics()`. During `app.close()`, Rust stops accepting connections, gracefully closes active SSE streams, and drains requests and streams up to `shutdownTimeout` milliseconds.
 
+Buffered response compression is opt-in with `compression: true` or explicit encoding/threshold/level options. gzip, Brotli and Zstandard are negotiated natively; streaming responses are deliberately not compressed. Bounded multipart parsing is opt-in with the four `multipart` limits and the outer `maxBodySize` cap; parsed files are available on `RustRequest.file` / `.files`. See [configuration](docs/configuration.md).
+
+`@nestjs/swagger` works with `SwaggerModule.createDocument()` and `SwaggerModule.setup('docs', ...)`; the adapter serves the generated OpenAPI JSON and Swagger UI assets without Express/Fastify. Install `@nestjs/swagger` in the consuming Nest app. Express Multer interceptors and custom Swagger middleware/server hooks remain unsupported.
+
 At 1,024 open TCP connections, `maxConnections` pauses new accepts. Idle keep-alive sockets count toward that limit. The independent `maxConcurrentRequests` default is **128**. A 129th simultaneous request receives **HTTP 503** if all request permits are occupied, even with spare sockets. Slow body reads and unsettled JS work both consume capacity. Raising only the connection limit cannot prevent these 503s.
 
 Tune connections for proxy and client reuse. Load test higher request limits only with CPU, memory and database pool headroom. Watch tail latency, 503s, `adapter.getMetrics()` and `/metrics` via `adapter.getPrometheusMetrics()`. See [configuration](docs/configuration.md) for ranges, streaming backpressure, observability options and the bounded Node-API queue.

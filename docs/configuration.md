@@ -13,6 +13,17 @@ const adapter = new RustAdapter({
   streamChannelCapacity: 16,
   requestId: { header: 'x-request-id', trustIncoming: true, echo: true },
   metrics: { latencyBuckets: true },
+  compression: {
+    encodings: ['br', 'gzip', 'zstd'],
+    threshold: 1024,
+    level: 5,
+  },
+  multipart: {
+    maxFileSize: 1_048_576,
+    maxFiles: 4,
+    maxFields: 16,
+    maxFieldSize: 16_384,
+  },
 })
 ```
 
@@ -24,6 +35,10 @@ const adapter = new RustAdapter({
 | `shutdownTimeout` | milliseconds | 1 | Total time to drain accepted connections and streams before forced closure. |
 | `maxBodySize` | bytes | 0 | Declared and streamed request bodies. Zero accepts only empty bodies. |
 | `streamChannelCapacity` | chunks | 1 | Bounded per-stream async channel capacity between Node.js and Hyper (default `16`). |
+
+`compression` is disabled by default. Set it to `true` or to `{ encodings, threshold, level }`. Encodings default to gzip, Brotli (`br`) and Zstandard (`zstd`); threshold defaults to 1,024 bytes and level to 5 (0–11). Negotiation honors `q` weights and `identity`. Buffered responses below threshold, SSE, already encoded responses, and image/video/audio/archive media types are not compressed. The native Rust layer sets `Vary: Accept-Encoding` and recalculates `Content-Length`; streamed responses are not compressed. All three encoders use pure-Rust implementations and do not require system compression libraries.
+
+`multipart` opts into parsing multipart requests into `req.body`, `req.file` and `req.files`. All four integer limits are required and nonnegative. `maxBodySize` remains the outer hard request limit; file and field limits are enforced before copying values into JavaScript Buffers/strings. Exceeding a size/count limit returns 413 and malformed framing returns 400. Parsing operates on the already bounded request buffer and is not streaming. The Express Multer interceptors from `@nestjs/platform-express` need a Node request stream and are not supported; handlers can consume the parsed Rust request directly.
 
 All six numeric options require integers up to 4,294,967,295. Omit unused keys. Explicit `undefined`, `null`, numeric strings, fractions, `NaN`, infinity and values outside the range raise a `RangeError` naming the option. Unknown names and invalid options containers raise a `TypeError`. The constructor takes a snapshot, so subsequent changes to the input object have no effect. Convert environment strings explicitly before passing them in.
 

@@ -109,6 +109,21 @@ pub struct ServerConfig {
     pub limits: Limits,
     pub request_id: RequestIdConfig,
     pub latency_metrics: bool,
+    pub compression: Option<CompressionConfig>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CompressionEncoding {
+    Gzip,
+    Brotli,
+    Zstd,
+}
+
+#[derive(Debug, Clone)]
+pub struct CompressionConfig {
+    pub encodings: Vec<CompressionEncoding>,
+    pub threshold: usize,
+    pub level: u32,
 }
 
 impl Default for ServerConfig {
@@ -117,6 +132,7 @@ impl Default for ServerConfig {
             limits: Limits::default(),
             request_id: RequestIdConfig::default(),
             latency_metrics: true,
+            compression: None,
         }
     }
 }
@@ -125,6 +141,13 @@ impl ServerConfig {
     pub fn validate(&self) -> Result<(), Error> {
         self.limits.validate()?;
         self.request_id.validate()?;
+        if self.compression.as_ref().is_some_and(|compression| {
+            compression.encodings.is_empty() || compression.threshold == 0 || compression.level > 11
+        }) {
+            return Err(Error::InvalidConfig(
+                "compression requires at least one encoding, a positive threshold, and a level from 0 to 11".into(),
+            ));
+        }
         Ok(())
     }
 }

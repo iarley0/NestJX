@@ -1,5 +1,9 @@
 # Phase 7 performance
 
+## Native compression benchmark status
+
+The opt-in native response compression path is covered by real HTTP tests for gzip, Brotli and Zstandard, including decompressed JSON integrity. A comparable 32 KiB JSON benchmark against Express, Fastify, NodeAdapter and NestJX has not yet been run; the existing Phase 7 tables below are uncompressed and must not be used as compression performance evidence. Do not infer a throughput gain from compression correctness tests.
+
 ## What changed
 
 With 64 connections, switching between the original and optimized builds on the same host gave **+13.7% GET JSON, +12.4% POST JSON and +16.2% exception throughput**. With 256 connections and 256 configured request permits, bounded backpressure eliminated 8,494,890 HTTP 503s seen across the baseline matrix. Default deployments still admit at most 128 concurrent requests.

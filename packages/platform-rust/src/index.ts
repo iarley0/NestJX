@@ -1,6 +1,8 @@
 import { EventEmitter } from 'node:events'
 import { Server as TlsServer } from 'node:tls'
 import type { AddressInfo } from 'node:net'
+import { readFileSync, readdirSync } from 'node:fs'
+import { extname, join, relative, resolve, sep } from 'node:path'
 import { type CorsOptions, type NestApplicationOptions, RequestMethod } from '@nestjs/common'
 import { type RequestHandler, SSE_METADATA } from '@nestjs/common/internal'
 import { AbstractHttpAdapter } from '@nestjs/core'
@@ -11,6 +13,7 @@ import {
   createServer,
   transportOptions,
   type MetricsOptions,
+  type CompressionOptions,
   type Request,
   type RequestIdOptions,
   type ResponseControl,
@@ -24,12 +27,17 @@ import {
   type PrometheusOptions,
   RustRequest,
   RustResponse,
+  type MultipartOptions,
+  type UploadedFile,
 } from './http.js'
 
 export {
   formatPrometheusMetrics,
   type MetricsOptions,
+  type CompressionOptions,
   type PrometheusOptions,
+  type MultipartOptions,
+  type UploadedFile,
   type RequestIdOptions,
   RustRequest,
   RustResponse,
@@ -43,6 +51,8 @@ export interface RustAdapterOptions extends TransportOptions {
   shutdownTimeout?: number
   maxBodySize?: number
   streamChannelCapacity?: number
+  compression?: boolean | CompressionOptions
+  multipart?: MultipartOptions
 }
 
 type Handler = RequestHandler<RustRequest, RustResponse>
@@ -115,7 +125,23 @@ export class RustAdapter extends AbstractHttpAdapter<
     }
     this.limits = { ...limits, ...transportOptions(limits) }
     for (const [name, value] of Object.entries(this.limits)) {
-      if (name === 'tls' || name === 'http2' || name === 'requestId' || name === 'metrics') continue
+       if (name === 'tls' || name === 'http2' || name === 'requestId' || name === 'metrics' || name === 'compression') continue
+       if (name === 'multipart') {
+         const multipart = value as MultipartOptions
+         if (!multipart || typeof multipart !== 'object' || Array.isArray(multipart) ||
+           Object.keys(multipart).some((key) => !['maxFileSize', 'maxFiles', 'maxFields', 'maxFieldSize'].includes(key))) {
+           throw new TypeError('multipart requires { maxFileSize, maxFiles, maxFields, maxFieldSize }')
+         }
+         for (const [key, limit] of Object.entries(multipart)) {
+           if (!Number.isInteger(limit) || limit < 0 || limit > 0xffffffff) {
+             throw new RangeError(`Invalid multipart.${key}`)
+           }
+         }
+         if (Object.keys(multipart).length !== 4) {
+           throw new TypeError('multipart requires maxFileSize, maxFiles, maxFields and maxFieldSize')
+         }
+         continue
+       }
       if (
         ![
           'maxConnections',
@@ -189,7 +215,7 @@ export class RustAdapter extends AbstractHttpAdapter<
   private async bind(port: string | number, host?: string) {
     if (typeof port === 'string' && !/^\d+$/.test(port))
       unsupported('Unix sockets. Supply a TCP port.')
-    const { requestTimeout, shutdownTimeout, maxBodySize, ...options } = this.limits
+    const { requestTimeout, shutdownTimeout, maxBodySize, multipart: _multipart, ...options } = this.limits
     const server = createServer({
       dispatchUnmatched: true,
       ...options,
@@ -250,7 +276,7 @@ export class RustAdapter extends AbstractHttpAdapter<
   }
 
   private async dispatch(input: Request, control?: ResponseControl) {
-    const req = new RustRequest(input)
+    const req = new RustRequest(input, this.limits.multipart)
     const res = new RustResponse(control, input.method)
     const isSse = this.sseRoutes.has(`${input.method} ${input.route}`)
     if (isSse) {
@@ -397,8 +423,40 @@ export class RustAdapter extends AbstractHttpAdapter<
       }),
     )
   }
-  useStaticAssets(): never {
-    return unsupported('static assets')
+  useStaticAssets(rootPath?: string, options: { prefix?: string } = {}) {
+    if (!rootPath) return unsupported('static assets without a root path')
+    if (this.starting) throw new Error('Register static assets before listening')
+    const root = resolve(rootPath)
+    const prefix = `/${(options.prefix ?? '').replace(/^\/+|\/+$/g, '')}`.replace(/^\/$/, '')
+    const contentTypes: Record<string, string> = {
+      '.css': 'text/css; charset=utf-8',
+      '.html': 'text/html; charset=utf-8',
+      '.js': 'application/javascript; charset=utf-8',
+      '.json': 'application/json; charset=utf-8',
+      '.map': 'application/json; charset=utf-8',
+      '.png': 'image/png',
+      '.svg': 'image/svg+xml',
+      '.woff': 'font/woff',
+      '.woff2': 'font/woff2',
+    }
+    const visit = (directory: string) => {
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        const absolute = join(directory, entry.name)
+        if (entry.isDirectory()) {
+          visit(absolute)
+        } else if (entry.isFile()) {
+          const filePath = relative(root, absolute).split(sep).join('/')
+          if (filePath.toLowerCase() === 'license' || filePath.toLowerCase() === 'index.html') continue
+          const route = `${prefix}/${filePath}` || '/'
+          const content = readFileSync(absolute)
+          this.register('GET', route, (_req, res) =>
+            res.setHeader('content-type', contentTypes[extname(absolute).toLowerCase()] ?? 'application/octet-stream')
+              .send(content),
+          )
+        }
+      }
+    }
+    visit(root)
   }
   setViewEngine(): never {
     return unsupported('view engines')

@@ -71,7 +71,7 @@ throw. Shared sockets, WebSockets, Unix sockets, `forceCloseConnections` and `re
 These adapter methods throw when used.
 
 - `setOnRequestHook` and `setOnResponseHook`.
-- `useStaticAssets`, `setViewEngine` and `render`.
+- `setViewEngine` and `render`. `useStaticAssets` serves enumerated files from an explicit directory and prefix (used by Swagger); general-purpose dynamic static hosting is not provided.
 - `applyVersionFilter` for header, media-type or custom version selection.
 
 Use static or named parameter paths without wildcards, optional groups or

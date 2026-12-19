@@ -34,9 +34,9 @@ use hyper_util::{
     server::conn::auto,
 };
 use nestjx_core::{
-    DispatchError, Error, IntoServerResponse, Limits, Metrics, Request, RequestId, RequestIdConfig,
-    ResponseBody, ResponseStream, ServerConfig, ServerResponse, StreamCloseReason,
-    is_safe_request_id,
+    CompressionConfig, CompressionEncoding, DispatchError, Error, IntoServerResponse, Limits,
+    Metrics, Request, RequestId, RequestIdConfig, ResponseBody, ResponseStream, ServerConfig,
+    ServerResponse, StreamCloseReason, is_safe_request_id,
 };
 use nestjx_router::Router;
 use tokio::{
@@ -47,6 +47,134 @@ use tokio::{
     time::timeout,
 };
 use tokio_rustls::TlsAcceptor;
+
+fn compress(
+    body: Bytes,
+    headers: &mut HeaderMap,
+    accept_encoding: Option<&HeaderValue>,
+    config: &CompressionConfig,
+) -> Result<Option<(Bytes, &'static str)>, ()> {
+    use http::header::{CONTENT_ENCODING, VARY};
+    let content_type = headers
+        .get(CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let already_encoded = headers.contains_key(CONTENT_ENCODING);
+    let skipped_type = content_type.starts_with("text/event-stream")
+        || ["image/", "video/", "audio/"]
+            .iter()
+            .any(|prefix| content_type.starts_with(prefix))
+        || [
+            "application/gzip",
+            "application/zip",
+            "application/zstd",
+            "application/x-gzip",
+        ]
+        .iter()
+        .any(|kind| content_type.starts_with(kind));
+    let vary = headers
+        .get_all(VARY)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(','))
+        .map(str::trim)
+        .any(|value| value.eq_ignore_ascii_case("accept-encoding") || value == "*");
+    if !vary {
+        headers.append(VARY, HeaderValue::from_static("Accept-Encoding"));
+    }
+    if already_encoded || skipped_type || body.len() < config.threshold {
+        return Ok(None);
+    }
+    let preferences = accept_encoding
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("")
+        .split(',')
+        .filter_map(|item| {
+            let mut parts = item.trim().split(';');
+            let name = parts.next()?.trim().to_ascii_lowercase();
+            let quality = parts
+                .find_map(|part| {
+                    let (key, value) = part.trim().split_once('=')?;
+                    key.eq_ignore_ascii_case("q")
+                        .then(|| value.trim().parse::<f32>().ok())
+                        .flatten()
+                })
+                .unwrap_or(1.0);
+            (quality.is_finite() && (0.0..=1.0).contains(&quality)).then_some((name, quality))
+        })
+        .collect::<Vec<_>>();
+    let quality = |name: &str| {
+        preferences
+            .iter()
+            .find(|(encoding, _)| encoding == name)
+            .or_else(|| preferences.iter().find(|(encoding, _)| encoding == "*"))
+            .map_or(
+                if name == "identity" { 1.0 } else { 0.0 },
+                |(_, quality)| *quality,
+            )
+    };
+    let encoding = config
+        .encodings
+        .iter()
+        .filter_map(|encoding| {
+            let (name, q) = match encoding {
+                CompressionEncoding::Gzip => ("gzip", quality("gzip")),
+                CompressionEncoding::Brotli => ("br", quality("br")),
+                CompressionEncoding::Zstd => ("zstd", quality("zstd")),
+            };
+            (q > 0.0).then_some((*encoding, name, q))
+        })
+        .max_by(|a, b| a.2.total_cmp(&b.2));
+    let Some((encoding, name, q)) = encoding else {
+        if !preferences.is_empty() && quality("identity") == 0.0 {
+            return Err(());
+        }
+        return Ok(None);
+    };
+    if quality("identity") > q && quality("identity") > 0.0 {
+        return Ok(None);
+    }
+    let level = config.level.min(11);
+    let compressed = match encoding {
+        CompressionEncoding::Gzip => {
+            use std::io::Write;
+            let mut encoder =
+                flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::new(level));
+            encoder.write_all(&body).map_err(|_| ())?;
+            Bytes::from(encoder.finish().map_err(|_| ())?)
+        }
+        CompressionEncoding::Brotli => {
+            use std::io::Write;
+            let mut output = Vec::new();
+            {
+                let mut encoder = brotli::CompressorWriter::new(&mut output, 4096, level, 22);
+                encoder.write_all(&body).map_err(|_| ())?;
+            }
+            Bytes::from(output)
+        }
+        CompressionEncoding::Zstd => {
+            let level = match level {
+                0 => zstd_codec::Level::FastDecode,
+                1..=3 => zstd_codec::Level::Fast,
+                4..=7 => zstd_codec::Level::Better,
+                8..=10 => zstd_codec::Level::Best,
+                _ => zstd_codec::Level::Max,
+            };
+            let mut output = Vec::new();
+            zstd_codec::Encoder::new(level).compress(&body, &mut output);
+            Bytes::from(output)
+        }
+    };
+    Ok(Some((
+        compressed,
+        match name {
+            "gzip" => "gzip",
+            "br" => "br",
+            _ => "zstd",
+        },
+    )))
+}
 
 #[derive(Debug)]
 pub struct Server {
@@ -104,6 +232,7 @@ impl Server {
     {
         config.validate()?;
         let limits = config.limits;
+        let compression = config.compression.clone();
         let tls = tls.map(|cfg| cfg.acceptor(&limits));
         let listener = TcpListener::bind(address).await?;
         let address = listener.local_addr()?;
@@ -115,6 +244,7 @@ impl Server {
             handler,
             router,
             limits,
+            compression,
             request_id: config.request_id,
             metrics: metrics.clone(),
             capacity: Arc::new(Semaphore::new(limits.max_concurrent_requests)),
@@ -470,6 +600,7 @@ struct App<F> {
     handler: F,
     router: Router,
     limits: Limits,
+    compression: Option<CompressionConfig>,
     request_id: RequestIdConfig,
     metrics: Arc<Metrics>,
     capacity: Arc<Semaphore>,
@@ -608,6 +739,10 @@ where
         let version = req.version();
         let h2 = version == Version::HTTP_2;
         let is_head = req.method() == Method::HEAD;
+        let accept_encoding = self
+            .compression
+            .as_ref()
+            .and_then(|_| req.headers().get(http::header::ACCEPT_ENCODING).cloned());
         let started = self
             .metrics
             .latency_enabled
@@ -645,6 +780,45 @@ where
                     ResponseBody::Buffered(bytes) => {
                         drop(active_guard);
                         drop(permit);
+                        if let Some(config) = &self.compression {
+                            let mut parts = parts;
+                            match compress(
+                                bytes.clone(),
+                                &mut parts.headers,
+                                accept_encoding.as_ref(),
+                                config,
+                            ) {
+                                Ok(Some((body, encoding))) => {
+                                    if let Ok(value) = HeaderValue::from_str(encoding) {
+                                        parts.headers.insert(http::header::CONTENT_ENCODING, value);
+                                        parts.headers.remove(CONTENT_LENGTH);
+                                        parts
+                                            .headers
+                                            .insert(CONTENT_LENGTH, HeaderValue::from(body.len()));
+                                    }
+                                    return Ok(http::Response::from_parts(
+                                        parts,
+                                        HyperBody::Full(Full::new(body)),
+                                    ));
+                                }
+                                Ok(None) => {}
+                                Err(()) => {
+                                    let mut response = http::Response::new(HyperBody::Full(
+                                        Full::new(Bytes::new()),
+                                    ));
+                                    *response.status_mut() = StatusCode::NOT_ACCEPTABLE;
+                                    response.headers_mut().insert(
+                                        http::header::VARY,
+                                        HeaderValue::from_static("Accept-Encoding"),
+                                    );
+                                    return Ok(response);
+                                }
+                            }
+                            return Ok(http::Response::from_parts(
+                                parts,
+                                HyperBody::Full(Full::new(bytes)),
+                            ));
+                        }
                         http::Response::from_parts(parts, HyperBody::Full(Full::new(bytes)))
                     }
                     ResponseBody::Stream(stream) => {

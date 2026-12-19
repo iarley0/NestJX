@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { STATUS_CODES, validateHeaderName, validateHeaderValue } from 'node:http'
 import { parse } from 'node:querystring'
-import { BadRequestException, StreamableFile } from '@nestjs/common'
+import { BadRequestException, PayloadTooLargeException, StreamableFile } from '@nestjs/common'
 import type { ActiveStreamWriter, Header, Request, Response, ResponseControl, RuntimeMetrics } from '@nestjx/native'
 
 export class RustRequest {
@@ -15,8 +15,12 @@ export class RustRequest {
   readonly headers: Record<string, string> = Object.create(null)
   body: unknown
   rawBody?: Buffer
+  file?: UploadedFile
+  files?: UploadedFile[]
+  private readonly multipart: MultipartOptions | undefined
 
-  constructor(request: Request) {
+  constructor(request: Request, multipart?: MultipartOptions) {
+    this.multipart = multipart
     this.id = request.id
     this.httpVersionMajor = request.httpVersionMajor ?? 1
     this.method = request.method
@@ -42,9 +46,16 @@ export class RustRequest {
     if (rawBody === undefined) return
     const { body } = request
     if (rawBody) this.rawBody = body
-    if (!body.length) return
     const type = this.headers['content-type']?.split(';', 1)[0]?.trim().toLowerCase()
-    if (type === 'application/json' || type?.endsWith('+json')) {
+    if (type === 'multipart/form-data' && this.multipart) {
+      const contentType = this.headers['content-type'] ?? ''
+      const boundary = /(?:^|;)\s*boundary=(?:"([^"]+)"|([^;\s]+))/i.exec(contentType)
+      const marker = boundary?.[1] ?? boundary?.[2]
+      if (!marker || marker.length > 70) throw new BadRequestException('Invalid multipart boundary')
+      this.body = parseMultipart(body, marker, this.multipart, this)
+    } else if (!body.length) {
+      return
+    } else if (type === 'application/json' || type?.endsWith('+json')) {
       try {
         this.body = JSON.parse(body.toString())
       } catch {
@@ -56,6 +67,89 @@ export class RustRequest {
       this.body = type?.startsWith('text/') ? body.toString() : body
     }
   }
+}
+
+export interface MultipartOptions {
+  maxFileSize: number
+  maxFiles: number
+  maxFields: number
+  maxFieldSize: number
+}
+
+export interface UploadedFile {
+  fieldname: string
+  originalname: string
+  encoding: string
+  mimetype: string
+  size: number
+  buffer: Buffer
+}
+
+function parseMultipart(body: Buffer, boundary: string, limits: MultipartOptions, request: RustRequest) {
+  const delimiter = Buffer.from(`--${boundary}`)
+  const separator = Buffer.from('\r\n\r\n')
+  const bodyMarker = Buffer.from(`\r\n--${boundary}`)
+  const fields: Record<string, string | string[]> = Object.create(null)
+  const files: UploadedFile[] = []
+  let fieldCount = 0
+  let offset = 0
+  if (!body.subarray(0, delimiter.length).equals(delimiter)) {
+    throw new BadRequestException('Malformed multipart body')
+  }
+  offset = delimiter.length
+  while (offset < body.length) {
+    if (body.subarray(offset, offset + 2).toString() === '--') {
+      offset += 2
+      if (offset !== body.length && body.subarray(offset).toString() !== '\r\n') {
+        throw new BadRequestException('Malformed multipart ending')
+      }
+      request.files = files
+      if (files[0]) request.file = files[0]
+      return fields
+    }
+    if (!body.subarray(offset, offset + 2).equals(Buffer.from('\r\n'))) {
+      throw new BadRequestException('Malformed multipart delimiter')
+    }
+    offset += 2
+    const headerEnd = body.indexOf(separator, offset)
+    if (headerEnd < 0) throw new BadRequestException('Malformed multipart headers')
+    const rawHeaders = body.subarray(offset, headerEnd).toString('latin1')
+    const disposition = /^content-disposition:\s*form-data;\s*name="([^"]+)"(?:;\s*filename="([^"]*)")?\s*$/im.exec(rawHeaders)
+    if (!disposition?.[1]) throw new BadRequestException('Invalid multipart content-disposition')
+    const fieldName = disposition[1]
+    const filename = disposition[2]
+    const typeHeader = /^content-type:\s*([^\r\n]+)\s*$/im.exec(rawHeaders)?.[1]?.trim() ?? 'text/plain'
+    const start = headerEnd + separator.length
+    let end = body.indexOf(bodyMarker, start)
+    while (end >= 0) {
+      const suffix = body.subarray(end + bodyMarker.length, end + bodyMarker.length + 2)
+      if (suffix.equals(Buffer.from('\r\n')) || suffix.equals(Buffer.from('--'))) break
+      end = body.indexOf(bodyMarker, end + 1)
+    }
+    if (end < 0) throw new BadRequestException('Malformed multipart part')
+    const size = end - start
+    if (filename !== undefined) {
+      if (files.length >= limits.maxFiles) throw new PayloadTooLargeException('Too many uploaded files')
+      if (size > limits.maxFileSize) throw new PayloadTooLargeException('Uploaded file is too large')
+      files.push({
+        fieldname: fieldName,
+        originalname: filename,
+        encoding: '7bit',
+        mimetype: typeHeader,
+        size,
+        buffer: Buffer.from(body.subarray(start, end)),
+      })
+    } else {
+      fieldCount += 1
+      if (fieldCount > limits.maxFields) throw new PayloadTooLargeException('Too many multipart fields')
+      if (size > limits.maxFieldSize) throw new PayloadTooLargeException('Multipart field is too large')
+      const value = body.subarray(start, end).toString('utf8')
+      const previous = fields[fieldName]
+      fields[fieldName] = previous === undefined ? value : Array.isArray(previous) ? [...previous, value] : [previous, value]
+    }
+    offset = end + bodyMarker.length
+  }
+  throw new BadRequestException('Incomplete multipart body')
 }
 
 interface PendingWrite {
@@ -317,6 +411,10 @@ export class RustResponse {
     for (const item of values) validateHeaderValue(name, item)
     this.headers.set(key, values)
     return this
+  }
+
+  type(contentType: string) {
+    return this.setHeader('content-type', contentType)
   }
 
   appendHeader(name: string, value: string) {
