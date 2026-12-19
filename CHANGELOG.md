@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0](https://github.com/iarley0/NestJX/compare/v0.1.0-rc.2...v0.5.0) (2026-12-19)
+
+
+### Features
+
+* **release:** prepare stable v0.5.0 ([3d2614d](https://github.com/iarley0/NestJX/commit/3d2614de187e02c01721004d76a917b169dfb00c))
+* **release:** prepare stable v0.5.0 ([fd2edc6](https://github.com/iarley0/NestJX/commit/fd2edc679877ed36daeac29d1a30f9f9af1b9740))
+
+
+### Bug Fixes
+
+* **release:** sync Cargo workspace lockfile ([6e6a554](https://github.com/iarley0/NestJX/commit/6e6a55407659a762a0bcc7a4b615ac2e20b381f4))
+* **release:** sync Cargo workspace lockfile ([6be7b4f](https://github.com/iarley0/NestJX/commit/6be7b4fab91ff39ea7b7154cd3d37da5208a1e06))
+
 ## [Unreleased]
 
 ### Ecosystem compatibility and resource controls
