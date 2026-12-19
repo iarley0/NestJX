@@ -1,0 +1,66 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "cd89f14e4cbf07ecdd56a9e31b32db05c67b2c50",
+  "include-component-in-tag": false,
+  "versioning": "prerelease",
+  "prerelease": true,
+  "prerelease-type": "rc",
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "packages/native/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/native/package.json",
+          "jsonpath": "$.optionalDependencies['@nestjx/native-linux-x64-gnu']"
+        },
+        {
+          "type": "json",
+          "path": "packages/native/package.json",
+          "jsonpath": "$.optionalDependencies['@nestjx/native-linux-arm64-gnu']"
+        },
+        {
+          "type": "json",
+          "path": "packages/native/package.json",
+          "jsonpath": "$.optionalDependencies['@nestjx/native-linux-x64-musl']"
+        },
+        {
+          "type": "json",
+          "path": "packages/native/package.json",
+          "jsonpath": "$.optionalDependencies['@nestjx/native-linux-arm64-musl']"
+        },
+        {
+          "type": "json",
+          "path": "packages/native/package.json",
+          "jsonpath": "$.optionalDependencies['@nestjx/native-darwin-arm64']"
+        },
+        {
+          "type": "json",
+          "path": "packages/native/package.json",
+          "jsonpath": "$.optionalDependencies['@nestjx/native-darwin-x64']"
+        },
+        {
+          "type": "json",
+          "path": "packages/native/package.json",
+          "jsonpath": "$.optionalDependencies['@nestjx/native-win32-x64-msvc']"
+        },
+        {
+          "type": "json",
+          "path": "packages/platform-rust/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/platform-rust/package.json",
+          "jsonpath": "$.dependencies['@nestjx/native']"
+        }
+      ]
+    }
+  }
+}
