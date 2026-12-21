@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.0](https://github.com/iarley0/NestJX/compare/v0.5.0...v0.6.0) (2026-12-21)
+
+
+### Features
+
+* **benchmarks:** add cgroup cost comparison suite ([dbb7a72](https://github.com/iarley0/NestJX/commit/dbb7a72cd113cd535f777721721513ff48eb0cd6))
+* harden native lifecycle and release checks ([7a2a906](https://github.com/iarley0/NestJX/commit/7a2a906bc1cf9aec69807a1f7eb89dfdcad18782))
+* harden native runtime, expand NestJS compatibility and validate release readiness ([77a5563](https://github.com/iarley0/NestJX/commit/77a55633cd4976cbf7486092d885e952a735d434))
+
 ## [0.5.0](https://github.com/iarley0/NestJX/compare/v0.1.0-rc.2...v0.5.0) (2026-12-19)
 
 ### Ecosystem compatibility and resource controls
