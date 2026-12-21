@@ -5,6 +5,9 @@ import {
   Controller,
   type ExecutionContext,
   Get,
+  Header,
+  HttpException,
+  UnauthorizedException,
   Module,
   Post,
   UseGuards,
@@ -14,7 +17,7 @@ import { NestFactory } from '@nestjs/core'
 import { ExpressAdapter } from '@nestjs/platform-express'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { NodeAdapter } from '@nestjs/platform-node'
-import { RustAdapter } from 'nestjx'
+import { Edge, RustAdapter } from 'nestjx'
 import { IsInt, IsString, Min, MinLength } from 'class-validator'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
@@ -27,12 +30,42 @@ import { constants as zlib } from 'node:zlib'
 const jwtSecret = 'nestjx-cost-benchmark-local-secret'
 const eventLoop = monitorEventLoopDelay({ resolution: 20 })
 eventLoop.enable()
-const encode = (part: object | string) =>
-  Buffer.from(typeof part === 'string' ? part : JSON.stringify(part)).toString('base64url')
-const jwtHeader = encode({ alg: 'HS256', typ: 'JWT' })
-const jwtPayload = encode({ sub: 'benchmark', exp: Math.floor(Date.now() / 1000) + 86400 })
-export const benchmarkJwt = `${jwtHeader}.${jwtPayload}.${createHmac('sha256', jwtSecret)
-  .update(`${jwtHeader}.${jwtPayload}`).digest('base64url')}`
+const edge = process.env.BENCH_EDGE === '1'
+const rateLimit = { capacity: 100000, refillPerSecond: 100000 }
+const ttl = 300000
+let cached: { body: string; expires: number } | undefined
+let hits = 0
+let beforeHits = 0
+
+function cacheHits(): number {
+  return adapter instanceof RustAdapter ? (adapter.getMetrics().edgeShortCircuits?.cache ?? 0) : hits
+}
+
+function catalog() {
+  return {
+    page: 1,
+    items: Array.from({ length: 128 }, (_, id) => ({
+      id, sku: `SKU-${73045 + id * 17}`, name: `Trail shoe ${id}`, category: `footwear-${id % 8}`,
+      priceCents: 4999 + 23 * id, currency: 'USD', stock: id % 37,
+      tags: ['running', 'outdoor', id % 2 ? 'waterproof' : 'mesh'],
+      image: `/products/${id}/primary.webp`,
+    })),
+  }
+}
+
+class RateGuard implements CanActivate {
+  private tokens = rateLimit.capacity
+  private last = performance.now()
+
+  canActivate(context: ExecutionContext) {
+    const now = performance.now()
+    this.tokens = Math.min(rateLimit.capacity, this.tokens + (now - this.last) * rateLimit.refillPerSecond / 1000)
+    this.last = now
+    if (this.tokens < 1) throw new HttpException('Rate limited', 429)
+    adapter.setHeader(context.switchToHttp().getResponse(), 'x-ratelimit-remaining', String(Math.floor(--this.tokens)))
+    return true
+  }
+}
 
 class InputDto {
   @IsString()
@@ -48,7 +81,8 @@ class JwtGuard implements CanActivate {
   canActivate(context: ExecutionContext) {
     const token = context.switchToHttp().getRequest().headers.authorization?.replace(/^Bearer /, '')
     if (!token) return false
-    const [header, payload, signature] = token.split('.')
+    const [header, payload, signature, extra] = token.split('.')
+    if (extra !== undefined) return false
     if (!header || !payload || !signature) return false
     const expected = createHmac('sha256', jwtSecret).update(`${header}.${payload}`).digest()
     let received: Buffer
@@ -60,8 +94,9 @@ class JwtGuard implements CanActivate {
     if (received.length !== expected.length || !timingSafeEqual(received, expected)) return false
     try {
       const parsedHeader = JSON.parse(Buffer.from(header, 'base64url').toString()) as { alg?: string; typ?: string }
-      const claims = JSON.parse(Buffer.from(payload, 'base64url').toString()) as { exp?: number }
+      const claims = JSON.parse(Buffer.from(payload, 'base64url').toString()) as { exp?: number; iss?: string; aud?: string }
       return parsedHeader.alg === 'HS256' && parsedHeader.typ === 'JWT'
+        && claims.iss === 'benchmark' && claims.aud === 'catalog'
         && typeof claims.exp === 'number' && claims.exp > Date.now() / 1000
     } catch {
       return false
@@ -71,15 +106,57 @@ class JwtGuard implements CanActivate {
 
 const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, max: 4 }) : null
 
+class CatalogGuard extends JwtGuard {
+  override canActivate(context: ExecutionContext) {
+    if (!super.canActivate(context)) throw new UnauthorizedException()
+    return true
+  }
+}
+
+const native = process.argv[2] === 'nestjx'
+const limit = new RateGuard()
+const EdgeIf = (meta: Parameters<typeof Edge>[0]): MethodDecorator =>
+  edge ? Edge(meta) : () => {}
+
+@Controller()
+class EdgeWorkloads {
+  @Get('catalog')
+  @Edge({ auth: true })
+  @UseGuards(...(native ? [] : [limit, CatalogGuard]))
+  privateCatalog() { return catalog() }
+
+  @Get('public')
+  @Edge({ auth: false, cacheTtlMs: ttl })
+  @UseGuards(...(native ? [] : [limit]))
+  @Header('Content-Type', 'application/json')
+  publicCatalog() {
+    if (native) return catalog()
+    const now = performance.now()
+    if (cached && now < cached.expires) {
+      hits++
+      return cached.body
+    }
+    cached = { body: JSON.stringify(catalog()), expires: now + ttl }
+    return cached.body
+  }
+}
+
 @Controller()
 class Workloads {
+  @Get('json')
+  json() { return { message: 'hello' } }
+
   @Get('benchmark-metrics')
+  @EdgeIf({ auth: false })
   metrics() {
-    return { eventLoopP50Ms: eventLoop.percentile(50) / 1e6, eventLoopP99Ms: eventLoop.percentile(99) / 1e6 }
+    return { ...(edge && { cacheHits: cacheHits() - beforeHits }),
+      eventLoopP50Ms: eventLoop.percentile(50) / 1e6, eventLoopP99Ms: eventLoop.percentile(99) / 1e6 }
   }
 
   @Post('benchmark-metrics/reset')
+  @EdgeIf({ auth: false })
   resetMetrics() {
+    if (edge) beforeHits = cacheHits()
     eventLoop.reset()
     return { reset: true }
   }
@@ -136,7 +213,7 @@ class Workloads {
   }
 }
 
-@Module({ controllers: [Workloads], providers: [JwtGuard] })
+@Module({ controllers: edge ? [Workloads, EdgeWorkloads] : [Workloads], providers: [JwtGuard] })
 class BenchmarkModule {}
 
 const adapterName = process.argv[2]
@@ -149,6 +226,10 @@ const adapter = adapterName === 'nestjs-express' ? new ExpressAdapter()
   : new RustAdapter({
       maxBodySize: 1024 * 1024,
       maxConcurrentRequests: 128,
+      ...(edge && { edge: {
+        rateLimit, cache: { maxBytes: 1024 * 1024 },
+        jwt: { algorithm: 'HS256', key: jwtSecret, issuer: 'benchmark', audience: 'catalog' },
+      } }),
       ...(process.env.BENCH_COMPRESSION === '1' && {
         compression: { encodings: ['gzip', 'br'], threshold: 1, level: Number(process.env.BENCH_COMPRESSION_LEVEL ?? 5) },
       }),

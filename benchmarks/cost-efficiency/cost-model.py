@@ -87,7 +87,7 @@ def main():
         )
         output["results"].append({
             "adapter": row["adapter"], "scenario": row["scenario"], "profile": row["profile"],
-            "compression": row.get("compression") or "identity" if row["scenario"] == "compression" else None,
+            "compression": row.get("compression") or ("identity" if row["scenario"] == "compression" else None),
             "compressionLevel": row.get("compressionLevel"),
             "minimumViableInstance": None,
             "maximumSustainableRps": rate,
