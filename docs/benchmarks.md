@@ -1,5 +1,7 @@
 # NestJS HTTP benchmarks
 
+> For the current open-loop, cgroup-constrained 30-second SLO-ramp benchmarks—including the realistic `edge-offload` comparison (25 KiB JSON, gzip/br, JWT, rate limit, 20% cache hits) and the trivial `GET /json` caveat—see [infrastructure efficiency benchmarks](infrastructure-efficiency.md). This page documents the earlier closed-loop `oha` suite (`bun run benchmark`) and historical 2026-12-18 runs.
+
 ## Reproduce the run
 
 The Phase 7 runner requires Linux with procfs, `getconf`, the [source build prerequisites](../README.md) and `oha` on PATH. We used the following commands from the repository root.

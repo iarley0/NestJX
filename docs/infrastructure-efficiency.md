@@ -15,13 +15,13 @@ sample. The load generator is outside that cgroup.
 PostgreSQL, when needed, runs in a separate unconstrained container; its cost
 is not included in the application measurements.
 
-Build and run all adapters, six profiles, representative workloads, and five
-repetitions per rate. The prices below are placeholders, not cloud pricing
-evidence.
+Build and run all adapters, six profiles, representative workloads, and three
+repetitions per rate (default `--warmup 5 --duration 30 --repetitions 3`). The
+prices below are placeholders, not cloud pricing evidence.
 
 ```sh
 bun run benchmark:cost-efficiency -- \
-  --duration 10 --warmup 2 --repetitions 5 \
+  --warmup 5 --duration 30 --repetitions 3 \
   --monthly-requests 1000000000 \
   --cpu-usd-per-vcpu-hour 0.04 \
   --memory-usd-per-gib-hour 0.005 \
@@ -30,25 +30,48 @@ bun run benchmark:cost-efficiency -- \
 
 The resource profile indices are `0=0.5/128`, `1=0.5/256`, `2=1/256`,
 `3=1/512`, `4=2/512`, and `5=2/1024` (vCPU/MiB). Narrow local checks with
-`--adapters nestjx --profiles 0 --scenarios small --rates 50 100`. Supported
-scenarios include small and medium JSON, validation, JWT, PostgreSQL,
+`--adapters nestjx --profiles 2 --scenarios json --rates 4000 8000 12000`.
+Supported scenarios include `edge-offload` (25,122-byte JSON catalog, gzip/br,
+HS256 JWT, rate limit, and 20% public cache hits), `json` (trivial 19-byte
+uncompressed `GET /json`), small and medium JSON, validation, JWT, PostgreSQL,
 authenticated PostgreSQL, mixed (JWT guard, PostgreSQL query and JSON assembly),
 and compression. PostgreSQL scenarios start a uniquely named disposable local
 PostgreSQL container unless `--database-url` is set.
 
-The runner tests each supplied constant-arrival rate (`oha -q`), then reports
-the highest tested rate meeting p95 <= 50 ms, p99 <= 100 ms, unexpected errors
-<= 0.1%, and no observed OOM. This is a tested ceiling, not a binary-searched
-capacity estimate: provide a sufficiently fine `--rates` ladder around the
-capacity of interest. A sample is rejected if the load generator misses its
-offered arrival rate or if required cgroup/event-loop metrics are unavailable;
-the output flags when the highest passing tested rate makes the search
-right-censored. SLOs, rates, duration, repetitions, timeout and compression
-levels are configurable in `run.py`. All adapters use the same one-byte
-compression threshold, matching gzip levels and Brotli quality; Brotli uses
-generic mode (the native encoder's default).
-NestJX uses its default 128-request admission limit rather than a benchmark-only
-raised concurrency setting.
+The runner ramps through strictly increasing constant-arrival rates (`oha -q`,
+defaulting to the doubling ladder `100` through `102400`) and stops after the
+first rate where any repetition fails the SLO (`p95 <= 50 ms`, `p99 <= 100 ms`,
+unexpected errors `<= 0.1%`, and no observed OOM). It reports the highest tested
+rate where all repetitions pass. This is a stepped ceiling rather than a binary
+search: supply a finer `--rates` ladder around the capacity of interest when
+higher resolution is needed. A sample is rejected if the load generator misses
+its offered arrival rate or if required cgroup/event-loop metrics are
+unavailable; the output flags when all tested rates pass
+(`capacitySearchCensored: true`). `--loadgen-max-concurrency` defaults to `512`
+(split 20%/80% across both streams in `edge-offload`) so total client keep-alive
+sockets stay below NestJX's default `maxConnections: 1024` while remaining well
+above `maxConcurrentRequests: 128`. SLOs, rates, duration, repetitions, timeout
+and compression levels are configurable in `run.py`. All adapters use the same
+one-byte compression threshold, matching gzip levels and Brotli quality; Brotli
+uses generic mode (the native encoder's default). NestJX uses its default
+128-request admission limit rather than a benchmark-only raised concurrency
+setting.
+
+For `edge-offload`, two concurrent `oha` processes split the offered arrival
+rate 80% to authenticated `GET /catalog` and 20% to public `GET /public` (rates
+must be divisible by five). Preflight checks that an invalid bearer token gets
+HTTP 401, verifies that identity responses are between 16 KiB and 32 KiB
+(25,122 B), confirms decompressed JSON equality and matching `Content-Encoding`
+on both routes, checks `x-ratelimit-remaining >= 0`, and verifies
+`x-nestjx-cache: HIT` on NestJX. During the measured window, the runner verifies
+that reported cache hits cover every successful `/public` response (20% of total
+traffic). NestJX enforces rate limiting, HS256 JWT verification, and response
+caching in Rust (`@Edge` / `RustAdapter` `edge`), while Express, Fastify, and
+NodeAdapter execute equivalent NestJS guards and an in-process JSON response
+cache with the same TTL (300 s) and token-bucket rate limit (`100,000` capacity
+and refill/s). Combined `edge-offload` latency percentiles take the conservative
+maximum across the public and private streams, while `rawLoad` retains both full
+`oha` reports.
 
 Compression preflights identity, gzip and Brotli responses, checks actual
 `Content-Encoding`, decompresses and parses the response, and records compressed
@@ -73,11 +96,71 @@ affect results and should be recorded when publishing comparisons.
 The event-loop histogram is reset after warm-up and read directly after the
 timed load.
 
-Current evidence is intentionally scoped: a single-profile smoke exercises
-every workload and compression encoding/level, and a five-repetition rate
-ladder compares the small-JSON route at one profile. The six-profile,
-multi-workload capacity matrix has not been run; neither smoke data nor the
-representative ladder supports broad infrastructure-savings claims.
+## Verified single-profile results (1 vCPU / 256 MiB)
+
+Both reproducible runs below were recorded with clean git state
+(`workingTreeDirty: false`) on Linux x64 (AMD Ryzen 7 5700G, 16 logical CPUs),
+Docker `node:24-bookworm-slim` (`v24.24.0`), NestJS 12.7.2, Rust 1.100.1, and
+`oha 1.17.0` using 5 s warm-up, 30 s measured windows, and 3 repetitions per
+rate on profile 2 (`1 vCPU / 256 MiB`).
+
+### Edge-offload (`gzip` and `br`, level 5)
+
+```sh
+bun run benchmark:cost-efficiency -- \
+  --profiles 2 --scenarios edge-offload --compression-levels 5 \
+  --rates 400 800 1200 1600 2000 2400 2800
+```
+
+Raw output: [cost-efficiency-20261221T221132226131Z.json](../benchmarks/results/cost-efficiency-20261221T221132226131Z.json)
+(commit `0977772`). Identity payload: 25,122 B; gzip level 5: 2,652 B (`nestjx`)
+and 2,699 B (Express, Fastify, Node); Brotli level 5: 1,704 B across all four
+adapters. Cache hit fraction was `0.200` on every passing repetition. All eight
+`(adapter, encoding)` cells saturated uncensored (`capacitySearchCensored: false`).
+
+| Adapter | Encoding | Max SLO RPS | Next step | p50 / p95 / p99 (ms) | Event-loop p99 (ms) | Peak mem (MiB) | RSS (MiB) | CPU (s/1M) |
+| --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| `nestjs-express` | gzip | 800 | 0/3 at 1,200 | 0.47 / 0.96 / 1.63 | 20.99 | 82.8 | 131.3 | 871.8 |
+| `nestjs-node` | gzip | 800 | 2/3 at 1,200 | 0.42 / 0.85 / 1.51 | 20.97 | 76.8 | 127.1 | 825.5 |
+| `nestjs-fastify` | gzip | 1,600 | 0/3 at 2,000 | 0.39 / 9.83 / 36.41 | 38.24 | 104.8 | 152.2 | 495.1 |
+| `nestjx` | gzip | 1,600 | 2/3 at 2,000 | 0.45 / 0.84 / 2.69 | 20.96 | 70.4 | 122.2 | 561.3 |
+| `nestjs-express` | br | 400 | 0/3 at 800 | 0.64 / 1.01 / 1.39 | 20.96 | 85.0 | 136.0 | 1,085.0 |
+| `nestjs-node` | br | 400 | 1/3 at 800 | 0.61 / 0.95 / 1.38 | 20.94 | 83.3 | 134.5 | 1,034.0 |
+| `nestjs-fastify` | br | 1,200 | 0/3 at 1,600 | 0.43 / 1.13 / 12.93 | 26.59 | 91.9 | 143.0 | 624.4 |
+| `nestjx` | br | 1,200 | 0/3 at 1,600 | 0.51 / 0.89 / 1.27 | 20.87 | 71.9 | 124.6 | 692.4 |
+
+At common passing rates where all four adapters passed 3/3 repetitions:
+
+- `gzip` at 800 RPS (medians): `nestjx` p95 0.64 ms / p99 0.81 ms / 595.2 CPU s/1M / 70.2 MiB peak; `nestjs-fastify` p95 0.73 ms / p99 1.08 ms / 609.3 CPU s/1M / 82.4 MiB peak; `nestjs-node` p95 0.85 ms / p99 1.51 ms / 825.5 CPU s/1M / 76.8 MiB peak; `nestjs-express` p95 0.96 ms / p99 1.63 ms / 871.8 CPU s/1M / 82.8 MiB peak.
+- `br` at 400 RPS (medians): `nestjx` p95 0.72 ms / p99 0.94 ms / 764.7 CPU s/1M / 70.6 MiB peak; `nestjs-fastify` p95 0.86 ms / p99 1.35 ms / 878.8 CPU s/1M / 80.1 MiB peak; `nestjs-node` p95 0.95 ms / p99 1.38 ms / 1,034.0 CPU s/1M / 83.3 MiB peak; `nestjs-express` p95 1.01 ms / p99 1.39 ms / 1,085.0 CPU s/1M / 85.0 MiB peak.
+
+### Trivial `GET /json` caveat
+
+```sh
+bun run benchmark:cost-efficiency -- \
+  --profiles 2 --scenarios json \
+  --rates 4000 8000 12000 16000 20000 24000
+```
+
+Raw output: [cost-efficiency-20261221T224943627031Z.json](../benchmarks/results/cost-efficiency-20261221T224943627031Z.json)
+(commit `9ea880d`). All values are 3-repetition medians.
+
+| Adapter | Max SLO RPS | Next step | At max: p50 / p95 / p99 (ms) | At max: peak mem (MiB) | At 12,000 RPS: p95 / p99 (ms) | At 12,000 RPS: CPU (s/1M) |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| `nestjs-express` | 12,000 | 0/3 at 16,000 | 0.79 / 6.84 / 27.08 | 92.5 | 6.84 / 27.08 | 74.7 |
+| `nestjs-fastify` | 20,000 | 0/3 at 24,000 | 0.74 / 6.71 / 48.15 | 89.9 | 0.86 / 1.42 | 46.8 |
+| `nestjs-node` | 24,000 | Right-censored (3/3 at 24,000) | 1.41 / 36.98 / 82.35 | 85.5 | 0.71 / 1.11 | 42.1 |
+| `nestjx` | 12,000 | 2/3 at 16,000 | 0.23 / 0.48 / 0.83 | 69.9 | 0.48 / 0.83 | 50.1 |
+
+On this 19-byte uncompressed route with no edge offload, `nestjs-node` and
+`nestjs-fastify` use less CPU per million requests and reach higher single-vCPU
+SLO ceilings than `nestjx`. At 16,000 RPS, `nestjx` kept latency at
+`p95 0.65–0.69 ms` and `p99 1.46–1.69 ms` with zero timeouts, but one repetition
+returned 1,201 HTTP 503 responses (0.25% error rate) from its default 128-permit
+admission limit.
+
+The six-profile, multi-workload capacity matrix has not been run; these
+single-profile runs do not establish broad cloud infrastructure savings.
 
 The command writes raw measurements and, when `--monthly-requests` is supplied,
 a companion `*-cost.json` ranking the lowest modeled monthly total per workload

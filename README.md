@@ -86,9 +86,46 @@ Run `bun run ci:local` from the workspace root. It runs [the CI script](scripts/
 
 The [consumer check](docs/migration.md) requires Bash, tar and npm for packing. To retest the same archives after switching Node versions, run `bun run test:consumer --packed tarballs`. To audit a complete set of seven binaries and two wrappers, run `node scripts/verify-tarballs.cjs tarballs`. Neither command publishes packages.
 
-The manual [benchmark workflow](.github/workflows/benchmarks.yml) runs the full oha suite.
+The manual [benchmark workflow](.github/workflows/benchmarks.yml) runs the closed-loop oha suite. For open-loop, cgroup-constrained SLO comparisons across all four NestJS adapters, run the cost-efficiency harness on Linux with Docker and `oha`:
 
-The Phase 7 Linux x64 GNU environment used Node 24.22.2, Bun 1.4.5, NestJS 12.7.2, Rust 1.100.1, and an AMD Ryzen 7 5700G. Four paired rounds alternating baseline and optimized release builds at 64 connections with 256 permits measured median throughput changes of **+13.7% GET JSON**, **+12.4% POST JSON**, and **+16.2% exception responses**. The runner used oha 1.17.0, three-second warm-up and ten-second measured windows, four workers and HTTP/1.1 loopback keep-alive. These short, closed-loop same-host runs exclude TLS and database access. Results apply only to that workload. See [benchmark methodology and caveats](docs/benchmarks.md) and [raw analysis](docs/performance.md).
+```sh
+bun run benchmark:cost-efficiency -- \
+  --profiles 2 --scenarios edge-offload --compression-levels 5 \
+  --rates 400 800 1200 1600 2000 2400 2800
+
+bun run benchmark:cost-efficiency -- \
+  --profiles 2 --scenarios json \
+  --rates 4000 8000 12000 16000 20000 24000
+```
+
+Both runs below used Linux x64 (AMD Ryzen 7 5700G, 16 logical CPUs), Docker `node:24-bookworm-slim` (Node v24.24.0 inside the app container), NestJS 12.7.2, Rust 1.100.1, `oha 1.17.0` on the host, a `1 vCPU / 256 MiB` cgroup v2 container limit (profile 2), 5 s warm-up, 30 s measured windows, 3 repetitions per rate, and SLO thresholds of `p95 <= 50 ms`, `p99 <= 100 ms`, unexpected errors `<= 0.1%`, and zero OOM kills. NestJX used its default `maxConcurrentRequests: 128` admission cap.
+
+### Edge-offload comparison (1 vCPU / 256 MiB)
+
+Raw data: [cost-efficiency-20261221T221132226131Z.json](benchmarks/results/cost-efficiency-20261221T221132226131Z.json). Workload: 25,122-byte JSON catalog compressed with gzip or Brotli (`br`) at level 5 (2,652 B gzip on NestJX, 2,699 B gzip on the other adapters, 1,704 B Brotli on all four), token-bucket rate limiting (`x-ratelimit-remaining`), HS256 JWT verification on 80% of traffic (`/catalog`), and 20% cache hits on public responses (`/public`). Every cell reached uncensored saturation on the 400-RPS step ladder; latency, memory, and CPU values are 3-repetition medians at each adapter's maximum passing rate.
+
+| Adapter | gzip max RPS | gzip p95 / p99 (ms) | gzip peak mem (MiB) | gzip CPU (s/1M) | br max RPS | br p95 / p99 (ms) | br peak mem (MiB) | br CPU (s/1M) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `nestjs-express` | 800 | 0.96 / 1.63 | 82.8 | 871.8 | 400 | 1.01 / 1.39 | 85.0 | 1,085.0 |
+| `nestjs-node` | 800 | 0.85 / 1.51 | 76.8 | 825.5 | 400 | 0.95 / 1.38 | 83.3 | 1,034.0 |
+| `nestjs-fastify` | 1,600 | 9.83 / 36.41 | 104.8 | 495.1 | 1,200 | 1.13 / 12.93 | 91.9 | 624.4 |
+| `nestjx` | 1,600 | 0.84 / 2.69 | 70.4 | 561.3 | 1,200 | 0.89 / 1.27 | 71.9 | 692.4 |
+
+- Versus `nestjs-express` and `nestjs-node`, `nestjx` sustained **2x** the SLO-passing rate on gzip (1,600 vs 800 RPS) and **3x** on Brotli (1,200 vs 400 RPS). At the next ladder step, `nestjs-express` passed 0/3 at 1,200 gzip and 0/3 at 800 br; `nestjs-node` passed 2/3 at 1,200 gzip and 1/3 at 800 br.
+- Versus `nestjs-fastify`, both adapters tied on the 400-RPS step ladder at **1,600 RPS (gzip)** and **1,200 RPS (br)** (`nestjx` passed 2/3 at 2,000 gzip and 0/3 at 1,600 br; `nestjs-fastify` passed 0/3 at both). At those ceilings, `nestjx` held lower tail latency (p99 **2.69 ms vs 36.41 ms** on gzip; **1.27 ms vs 12.93 ms** on br), lower event-loop p99 (**20.96 ms vs 38.24 ms** on gzip; **20.87 ms vs 26.59 ms** on br), and lower peak cgroup memory (**70.4 MiB vs 104.8 MiB** on gzip; **71.9 MiB vs 91.9 MiB** on br). At those peak rates, `nestjs-fastify` used less CPU per million requests (**495.1 vs 561.3 s/1M** on gzip; **624.4 vs 692.4 s/1M** on br).
+
+### Trivial `GET /json` caveat (1 vCPU / 256 MiB)
+
+Raw data: [cost-efficiency-20261221T224943627031Z.json](benchmarks/results/cost-efficiency-20261221T224943627031Z.json). On a trivial 19-byte uncompressed `GET /json` route with no JWT, rate limiting, caching, or compression, every request crosses the Rust/Node-API boundary without offloaded edge work to amortize that cost. Under the same `1 vCPU / 256 MiB` limit and SLO, `nestjs-node` and `nestjs-fastify` sustained higher single-vCPU throughput and lower CPU per million requests than `nestjx`:
+
+| Adapter | Max SLO RPS | Next step | At max: p95 / p99 (ms) | At max: peak mem (MiB) | At 12,000 RPS: p95 / p99 (ms) | At 12,000 RPS: CPU (s/1M) |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| `nestjs-express` | 12,000 | 0/3 at 16,000 | 6.84 / 27.08 | 92.5 | 6.84 / 27.08 | 74.7 |
+| `nestjs-fastify` | 20,000 | 0/3 at 24,000 | 6.71 / 48.15 | 89.9 | 0.86 / 1.42 | 46.8 |
+| `nestjs-node` | 24,000 | Right-censored (3/3 at 24,000) | 36.98 / 82.35 | 85.5 | 0.71 / 1.11 | 42.1 |
+| `nestjx` | 12,000 | 2/3 at 16,000 | 0.48 / 0.83 | 69.9 | 0.48 / 0.83 | 50.1 |
+
+At 16,000 RPS on `nestjx`, latency remained sub-2 ms (`p95 0.65–0.69 ms`, `p99 1.46–1.69 ms`) with zero timeouts, but one repetition shed 1,201 of 479,990 requests (0.25%) with HTTP 503 under the default `maxConcurrentRequests: 128` cap, exceeding the 0.1% error SLO. These single-profile same-host runs exclude TLS and database I/O and do not imply broad infrastructure savings. See [infrastructure efficiency methodology](docs/infrastructure-efficiency.md), [historical closed-loop benchmarks](docs/benchmarks.md), and [Phase 7 raw analysis](docs/performance.md).
 
 - [Architecture](docs/architecture.md) and [threading model](docs/threading-model.md)
 - [Migration guide](docs/migration.md) and [adapter API](packages/platform-rust/README.md)
