@@ -38,6 +38,7 @@ use nestjx_core::{
     Metrics, Request, RequestId, RequestIdConfig, ResponseBody, ResponseStream, ServerConfig,
     ServerResponse, StreamCloseReason, is_safe_request_id,
 };
+use nestjx_edge::EdgePipeline;
 use nestjx_router::Router;
 use tokio::{
     io::{AsyncRead, AsyncWrite},
@@ -230,19 +231,50 @@ impl Server {
         Fut: Future<Output = Result<R, DispatchError>> + Send,
         R: IntoServerResponse,
     {
+        Self::bind_with_pipeline(
+            address,
+            config,
+            tls,
+            router,
+            EdgePipeline::default(),
+            handler,
+        )
+        .await
+    }
+
+    pub async fn bind_with_pipeline<F, Fut, R>(
+        address: SocketAddr,
+        config: ServerConfig,
+        tls: Option<TlsConfig>,
+        router: Router,
+        pipeline: EdgePipeline,
+        handler: F,
+    ) -> Result<Self, Error>
+    where
+        F: Fn(Request) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<R, DispatchError>> + Send,
+        R: IntoServerResponse,
+    {
         config.validate()?;
         let limits = config.limits;
         let compression = config.compression.clone();
         let tls = tls.map(|cfg| cfg.acceptor(&limits));
         let listener = TcpListener::bind(address).await?;
         let address = listener.local_addr()?;
-        let metrics = Arc::new(Metrics::default());
+        let metrics = Arc::new(Metrics {
+            edge_short_circuits: pipeline
+                .layer_names()
+                .map(|name| (name, AtomicU64::new(0)))
+                .collect(),
+            ..Metrics::default()
+        });
         metrics
             .latency_enabled
             .store(config.latency_metrics, Relaxed);
         let app = Arc::new(App {
             handler,
             router,
+            pipeline,
             limits,
             compression,
             request_id: config.request_id,
@@ -398,7 +430,7 @@ struct ActiveStream {
     rx: mpsc::Receiver<Bytes>,
     abort_rx: Option<oneshot::Receiver<()>>,
     clean_eof: Arc<AtomicBool>,
-    closed_by_js: Arc<AtomicBool>,
+    producer_closed: Arc<AtomicBool>,
     cancelled: Arc<AtomicBool>,
     remaining_len: Option<u64>,
     bytes_sent: u64,
@@ -429,7 +461,7 @@ impl ActiveStream {
             rx: stream.rx,
             abort_rx: Some(stream.abort_rx),
             clean_eof: stream.clean_eof,
-            closed_by_js: stream.closed_by_js,
+            producer_closed: stream.closed_by_js,
             cancelled: stream.cancelled,
             remaining_len: stream.content_length,
             bytes_sent: 0,
@@ -542,7 +574,7 @@ impl Drop for ActiveStream {
         self.metrics.active_streams.fetch_sub(1, Relaxed);
         let reason = if self.finished {
             self.reason
-        } else if self.closed_by_js.load(Acquire) {
+        } else if self.producer_closed.load(Acquire) {
             StreamCloseReason::Aborted
         } else {
             self.metrics.stream_disconnects.fetch_add(1, Relaxed);
@@ -599,6 +631,7 @@ impl Body for HyperBody {
 struct App<F> {
     handler: F,
     router: Router,
+    pipeline: EdgePipeline,
     limits: Limits,
     compression: Option<CompressionConfig>,
     request_id: RequestIdConfig,
@@ -939,7 +972,7 @@ where
             req.headers_mut().insert(HOST, host);
         }
         let headers = req.headers();
-        // These fields must not become comma-joined values at the JS boundary.
+        // Reject ambiguous singleton headers before passing them to handlers.
         if [HOST, AUTHORIZATION, CONTENT_TYPE]
             .iter()
             .any(|name| headers.get_all(name).iter().nth(1).is_some())
@@ -979,7 +1012,8 @@ where
                 }
             })?
             .to_bytes();
-        let response = (self.handler)(Request {
+        let meta = route.meta;
+        let mut request = Request {
             id,
             version,
             method: parts.method,
@@ -987,10 +1021,22 @@ where
             headers: parts.headers,
             route,
             body,
-        })
-        .await
-        .map_err(|e| e.status())?
-        .into_server_response();
+        };
+        if let Some((layer, response)) = self.pipeline.on_request(&mut request, &meta) {
+            if let Some(counter) = self.metrics.edge_short_circuits.get(layer) {
+                counter.fetch_add(1, Relaxed);
+            }
+            return Ok((response, permit, active_guard));
+        }
+        // The handler takes ownership. Only retain a snapshot when response hooks can run.
+        let snapshot = (!self.pipeline.is_empty()).then(|| request.clone());
+        let mut response = (self.handler)(request)
+            .await
+            .map_err(|e| e.status())?
+            .into_server_response();
+        if let Some(request) = snapshot {
+            self.pipeline.on_response(&request, &mut response, &meta);
+        }
         Ok((response, permit, active_guard))
     }
 }

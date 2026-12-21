@@ -14,6 +14,7 @@ http-body-util = "0.1.5"
 hyper = { version = "1.13.1", features = ["server", "http1", "http2"] }
 hyper-util = { version = "0.1.22", features = ["tokio", "server-auto"] }
 nestjx-core.workspace = true
+nestjx-edge.workspace = true
 nestjx-router.workspace = true
 rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
 tokio-rustls = { version = "0.26.6", default-features = false }

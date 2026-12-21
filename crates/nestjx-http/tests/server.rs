@@ -723,3 +723,102 @@ async fn request_id_propagation_and_atomic_metrics_work() {
     assert_eq!(server.metrics.latency_snapshot().0, 3);
     server.stop().await.unwrap();
 }
+
+#[tokio::test]
+async fn edge_short_circuit_skips_handler_and_counts_only_the_deciding_layer() {
+    use nestjx_core::{HttpRequest, HttpResponse, RouteMeta};
+    use nestjx_edge::{EdgeDecision, EdgeLayer, EdgePipeline};
+
+    struct Gate;
+    impl EdgeLayer for Gate {
+        fn on_request(&self, req: &mut HttpRequest, meta: &RouteMeta) -> EdgeDecision {
+            if meta.auth == Some(true) {
+                let mut res =
+                    HttpResponse::new(ResponseBody::Buffered(Bytes::from_static(b"blocked")));
+                *res.status_mut() = http::StatusCode::UNAUTHORIZED;
+                return EdgeDecision::ShortCircuit(res);
+            }
+            req.headers.insert("x-edge", "passed".parse().unwrap());
+            EdgeDecision::Continue
+        }
+
+        fn on_response(&self, req: &HttpRequest, res: &mut HttpResponse, _: &RouteMeta) {
+            res.headers_mut()
+                .insert("x-edge", req.headers["x-edge"].clone());
+        }
+    }
+
+    let mut router = Router::default();
+    router
+        .register_with_meta(
+            Method::GET,
+            "/",
+            RouteMeta {
+                auth: Some(true),
+                ..RouteMeta::default()
+            },
+        )
+        .unwrap();
+    router.register(Method::POST, "/").unwrap();
+    let mut pipeline = EdgePipeline::default();
+    pipeline.push("gate", Gate);
+    pipeline.push("second", Gate);
+    let calls = Arc::new(AtomicUsize::new(0));
+    let count = calls.clone();
+    let server = Server::bind_with_pipeline(
+        ([127, 0, 0, 1], 0).into(),
+        ServerConfig::default(),
+        None,
+        router,
+        pipeline,
+        move |req| {
+            count.fetch_add(1, Relaxed);
+            async move {
+                Ok(Response::new(Bytes::copy_from_slice(
+                    req.headers["x-edge"].as_bytes(),
+                )))
+            }
+        },
+    )
+    .await
+    .unwrap();
+
+    let blocked = read(
+        send(
+            server.address,
+            "GET / HTTP/1.1\r\nHost: local\r\nConnection: close\r\nx-request-id: abc\r\n\r\n",
+        )
+        .await,
+    )
+    .await;
+    assert!(
+        blocked.starts_with("HTTP/1.1 401") && blocked.ends_with("blocked"),
+        "{blocked}"
+    );
+    assert!(blocked.contains("x-request-id: abc"));
+    assert_eq!(calls.load(Relaxed), 0);
+    let passed = read(
+        send(
+            server.address,
+            "POST / HTTP/1.1\r\nHost: local\r\nConnection: close\r\n\r\n",
+        )
+        .await,
+    )
+    .await;
+    assert!(
+        passed.contains("x-edge: passed") && passed.ends_with("passed"),
+        "{passed}"
+    );
+    assert_eq!(calls.load(Relaxed), 1);
+    assert_eq!(server.metrics.responses_4xx.load(Relaxed), 1);
+    assert_eq!(server.metrics.latency_snapshot().0, 2);
+    assert_eq!(
+        server.metrics.edge_prometheus(),
+        concat!(
+            "# TYPE nestjx_edge_short_circuit_total counter\n",
+            "nestjx_edge_short_circuit_total{layer=\"gate\"} 1\n",
+            "nestjx_edge_short_circuit_total{layer=\"second\"} 0\n",
+        )
+    );
+    server.stop().await.unwrap();
+}
