@@ -1,11 +1,11 @@
 use std::collections::HashMap;
 
 use http::{Method, Uri};
-use nestjx_core::{Error, RouteMatch};
+use nestjx_core::{Error, RouteMatch, RouteMeta};
 
 #[derive(Debug, Default)]
 pub struct Router {
-    routes: HashMap<Method, matchit::Router<String>>,
+    routes: HashMap<Method, matchit::Router<(String, RouteMeta)>>,
     dispatch_unmatched: bool,
 }
 
@@ -15,13 +15,22 @@ impl Router {
     }
 
     pub fn register(&mut self, method: Method, pattern: &str) -> Result<(), Error> {
+        self.register_with_meta(method, pattern, RouteMeta::default())
+    }
+
+    pub fn register_with_meta(
+        &mut self,
+        method: Method,
+        pattern: &str,
+        meta: RouteMeta,
+    ) -> Result<(), Error> {
         if !pattern.starts_with('/') || pattern.contains(['?', '#']) {
             return Err(Error::Route(pattern.into()));
         }
         self.routes
             .entry(method)
             .or_default()
-            .insert(pattern, pattern.to_owned())
+            .insert(pattern, (pattern.to_owned(), meta))
             .map_err(|err| Error::Route(format!("{pattern}: {err}")))
     }
 
@@ -31,10 +40,12 @@ impl Router {
             return self.dispatch_unmatched.then(|| RouteMatch {
                 pattern: String::new(),
                 params: HashMap::new(),
+                meta: RouteMeta::default(),
             });
         };
         Some(RouteMatch {
-            pattern: found.value.clone(),
+            pattern: found.value.0.clone(),
+            meta: found.value.1,
             params: found
                 .params
                 .iter()

@@ -9,6 +9,7 @@ license = "MIT"
 
 [workspace.dependencies]
 nestjx-core = { path = "crates/nestjx-core" }
+nestjx-edge = { path = "crates/nestjx-edge" }
 nestjx-router = { path = "crates/nestjx-router" }
 nestjx-http = { path = "crates/nestjx-http" }
 bytes = "1.12.2"

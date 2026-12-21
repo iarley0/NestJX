@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     fmt,
     sync::{
         Arc,
@@ -220,13 +220,22 @@ impl DispatchError {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct RouteMeta {
+    pub auth: Option<bool>,
+    pub rate_limit: Option<bool>,
+    pub cache_ttl_ms: Option<u64>,
+    pub compression: Option<bool>,
+}
+
+#[derive(Debug, Clone)]
 pub struct RouteMatch {
     pub pattern: String,
     pub params: HashMap<String, String>,
+    pub meta: RouteMeta,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Request {
     pub id: RequestId,
     pub version: Version,
@@ -248,6 +257,7 @@ pub struct ResponseStream {
     pub rx: tokio::sync::mpsc::Receiver<Bytes>,
     pub abort_rx: tokio::sync::oneshot::Receiver<()>,
     pub clean_eof: Arc<AtomicBool>,
+    /// Set when the producer closes the stream. Field name retained for existing writers.
     pub closed_by_js: Arc<AtomicBool>,
     pub cancelled: Arc<AtomicBool>,
     pub content_length: Option<u64>,
@@ -259,7 +269,7 @@ impl fmt::Debug for ResponseStream {
         f.debug_struct("ResponseStream")
             .field("content_length", &self.content_length)
             .field("clean_eof", &self.clean_eof.load(Relaxed))
-            .field("closed_by_js", &self.closed_by_js.load(Relaxed))
+            .field("producer_closed", &self.closed_by_js.load(Relaxed))
             .field("cancelled", &self.cancelled.load(Relaxed))
             .finish_non_exhaustive()
     }
@@ -273,6 +283,8 @@ pub enum ResponseBody {
 
 pub type Response = http::Response<Bytes>;
 pub type ServerResponse = http::Response<ResponseBody>;
+pub type HttpRequest = Request;
+pub type HttpResponse = ServerResponse;
 
 pub trait IntoServerResponse {
     fn into_server_response(self) -> ServerResponse;
@@ -305,6 +317,7 @@ pub struct Metrics {
     pub responses_4xx: AtomicU64,
     pub responses_5xx: AtomicU64,
     pub stream_disconnects: AtomicU64,
+    pub edge_short_circuits: BTreeMap<&'static str, AtomicU64>,
     pub latency_enabled: AtomicBool,
     pub latency_count: AtomicU64,
     pub latency_sum_micros: AtomicU64,
@@ -313,6 +326,23 @@ pub struct Metrics {
 }
 
 impl Metrics {
+    pub fn edge_prometheus(&self) -> String {
+        use std::fmt::Write;
+        let mut text = String::from("# TYPE nestjx_edge_short_circuit_total counter\n");
+        for (layer, count) in &self.edge_short_circuits {
+            let label = layer
+                .replace('\\', "\\\\")
+                .replace('"', "\\\"")
+                .replace('\n', "\\n");
+            let _ = writeln!(
+                text,
+                "nestjx_edge_short_circuit_total{{layer=\"{label}\"}} {}",
+                count.load(Relaxed)
+            );
+        }
+        text
+    }
+
     pub fn record_status(&self, status: StatusCode) {
         match status.as_u16() {
             200..=299 => self.responses_2xx.fetch_add(1, Relaxed),
