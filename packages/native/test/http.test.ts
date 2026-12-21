@@ -115,6 +115,40 @@ it('dispatches concurrent GET and POST with independent IDs, raw queries, UTF-8 
   expect(running.metrics().requests).toBe(4)
 })
 
+it('preserves repeated incoming Set-Cookie headers as distinct N-API values', async () => {
+  let receivedCookies: string[] = []
+  const server = createServer()
+  server.registerRoute({ method: 'GET', path: '/cookies' })
+  server.setHandler(async (req) => {
+    receivedCookies = req.headers
+      .filter((header) => header.name.toLowerCase() === 'set-cookie')
+      .map((header) => header.value)
+    return { status: 204 }
+  })
+  running = await server.listen(0)
+
+  const response = await new Promise<number | undefined>((resolve, reject) => {
+    const req = request(
+      {
+        host: running.host,
+        port: running.port,
+        path: '/cookies',
+        headers: { 'set-cookie': ['first=1', 'second=2'] },
+      },
+      (res) => {
+        res.resume()
+        res.on('error', reject)
+        res.on('end', () => resolve(res.statusCode))
+      },
+    )
+    req.on('error', reject)
+    req.end()
+  })
+
+  expect(response).toBe(204)
+  expect(receivedCookies).toEqual(['first=1', 'second=2'])
+})
+
 it('rejects oversized and unmatched requests before JS', async () => {
   const handler = vi.fn(async () => ({ status: 200 }))
   await start(handler, { maxBodyBytes: 3 })
@@ -338,4 +372,43 @@ it('streams chunks with backpressure, cancels on disconnect and updates expanded
   )
   expect(running.metrics().requestDurationCount).toBe(2)
   expect(running.metrics().requestDurationBuckets.length).toBeGreaterThan(0)
+})
+
+it('releases streamed HEAD state and capacity when the handler leaves its writer open', async () => {
+  let headRequests = 0
+  const server = createServer({ maxConcurrentRequests: 1 })
+  server.registerRoute({ method: 'HEAD', path: '/items/{id}' })
+  server.registerRoute({ method: 'GET', path: '/items/{id}' })
+  server.setHandler(async (req, control) => {
+    if (req.method === 'HEAD') {
+      headRequests += 1
+      expect(control?.startStream(200)).toBeTruthy()
+      return undefined
+    }
+    return { status: 200, body: Buffer.from('available') }
+  })
+  running = await server.listen(0)
+
+  for (let index = 0; index < 20; index += 1) {
+    const response = await new Promise<{ status: number | undefined; body: Buffer }>(
+      (resolve, reject) => {
+        const req = request(
+          { host: running.host, port: running.port, path: '/items/head', method: 'HEAD' },
+          (res) => {
+            const chunks: Buffer[] = []
+            res.on('data', (chunk) => chunks.push(chunk))
+            res.on('error', reject)
+            res.on('end', () => resolve({ status: res.statusCode, body: Buffer.concat(chunks) }))
+          },
+        )
+        req.on('error', reject)
+        req.end()
+      },
+    )
+    expect(response, `HEAD request ${index + 1}`).toEqual({ status: 200, body: Buffer.alloc(0) })
+  }
+
+  expect(headRequests).toBe(20)
+  expect((await send('/items/after-head')).body.toString()).toBe('available')
+  expect(running.metrics()).toMatchObject({ activeStreams: 0, activeRequests: 0 })
 })

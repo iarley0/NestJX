@@ -1,0 +1,515 @@
+{
+  "started": "2026-12-19T20:15:55.145Z",
+  "oha": "oha 1.17.0",
+  "node": "v24.22.3",
+  "bun": "1.4.5",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "payloadBytes": 32768,
+  "concurrency": 64,
+  "warmupSeconds": 3,
+  "durationSeconds": 5,
+  "rounds": 3,
+  "samples": [
+    {
+      "target": "nestjs-express",
+      "kind": "uncompressed",
+      "round": 1,
+      "rps": 7531.645433283337,
+      "responses": 37726,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-express",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "round": 1,
+      "rps": 6573.495615148172,
+      "responses": 32912,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-express",
+      "kind": "compressed",
+      "encoding": "br",
+      "round": 1,
+      "rps": 6167.080940543461,
+      "responses": 30891,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-fastify",
+      "kind": "uncompressed",
+      "round": 1,
+      "rps": 10942.833755338372,
+      "responses": 54781,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-fastify",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "round": 1,
+      "rps": 4384.975116045546,
+      "responses": 22000,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-fastify",
+      "kind": "compressed",
+      "encoding": "br",
+      "round": 1,
+      "rps": 4771.398470313361,
+      "responses": 23907,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-node",
+      "kind": "uncompressed",
+      "round": 1,
+      "rps": 10388.577158995708,
+      "responses": 52014,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-node",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "round": 1,
+      "rps": 7308.720631028083,
+      "responses": 36601,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-node",
+      "kind": "compressed",
+      "encoding": "br",
+      "round": 1,
+      "rps": 7612.911036848464,
+      "responses": 38115,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjx",
+      "kind": "uncompressed",
+      "round": 1,
+      "rps": 12530.675369840694,
+      "responses": 62736,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjx",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "round": 1,
+      "rps": 12202.047416393283,
+      "responses": 61092,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjx",
+      "kind": "compressed",
+      "encoding": "br",
+      "round": 1,
+      "rps": 11182.67929293132,
+      "responses": 55972,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-fastify",
+      "kind": "uncompressed",
+      "round": 2,
+      "rps": 9884.001585869271,
+      "responses": 49489,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-fastify",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "round": 2,
+      "rps": 4497.737540153653,
+      "responses": 22543,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-fastify",
+      "kind": "compressed",
+      "encoding": "br",
+      "round": 2,
+      "rps": 4370.337596159015,
+      "responses": 21911,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-node",
+      "kind": "uncompressed",
+      "round": 2,
+      "rps": 10292.533311950454,
+      "responses": 51528,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-node",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "round": 2,
+      "rps": 7083.407415883029,
+      "responses": 35470,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-node",
+      "kind": "compressed",
+      "encoding": "br",
+      "round": 2,
+      "rps": 6848.038565380847,
+      "responses": 34305,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjx",
+      "kind": "uncompressed",
+      "round": 2,
+      "rps": 12535.329531811227,
+      "responses": 62736,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjx",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "round": 2,
+      "rps": 13143.764182459548,
+      "responses": 65788,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjx",
+      "kind": "compressed",
+      "encoding": "br",
+      "round": 2,
+      "rps": 12351.448063235797,
+      "responses": 61826,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-express",
+      "kind": "uncompressed",
+      "round": 2,
+      "rps": 7389.653148475739,
+      "responses": 37018,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-express",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "round": 2,
+      "rps": 6582.227875497824,
+      "responses": 32996,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-express",
+      "kind": "compressed",
+      "encoding": "br",
+      "round": 2,
+      "rps": 6301.9207445123675,
+      "responses": 31560,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-node",
+      "kind": "uncompressed",
+      "round": 3,
+      "rps": 10643.718670210648,
+      "responses": 53294,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-node",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "round": 3,
+      "rps": 7598.041518302916,
+      "responses": 38036,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-node",
+      "kind": "compressed",
+      "encoding": "br",
+      "round": 3,
+      "rps": 7438.452950794884,
+      "responses": 37256,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjx",
+      "kind": "uncompressed",
+      "round": 3,
+      "rps": 13161.503960618425,
+      "responses": 65909,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjx",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "round": 3,
+      "rps": 12703.391660053703,
+      "responses": 63587,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjx",
+      "kind": "compressed",
+      "encoding": "br",
+      "round": 3,
+      "rps": 12277.341566945755,
+      "responses": 61451,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-express",
+      "kind": "uncompressed",
+      "round": 3,
+      "rps": 7089.4422695889525,
+      "responses": 35521,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-express",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "round": 3,
+      "rps": 5501.33766144824,
+      "responses": 27566,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-express",
+      "kind": "compressed",
+      "encoding": "br",
+      "round": 3,
+      "rps": 5424.052660407964,
+      "responses": 27191,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-fastify",
+      "kind": "uncompressed",
+      "round": 3,
+      "rps": 10236.345523684968,
+      "responses": 51241,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-fastify",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "round": 3,
+      "rps": 5018.712204572972,
+      "responses": 25140,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjs-fastify",
+      "kind": "compressed",
+      "encoding": "br",
+      "round": 3,
+      "rps": 5055.672696492112,
+      "responses": 25330,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjx",
+      "kind": "uncompressed-default",
+      "round": 1,
+      "rps": 12670.263419485886,
+      "responses": 63494,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjx",
+      "kind": "uncompressed-default",
+      "round": 2,
+      "rps": 12048.441802708203,
+      "responses": 60315,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "target": "nestjx",
+      "kind": "uncompressed-default",
+      "round": 3,
+      "rps": 12892.901375998443,
+      "responses": 64590,
+      "errors": 0,
+      "timeouts": 0
+    }
+  ],
+  "summary": [
+    {
+      "target": "nestjs-express",
+      "kind": "uncompressed",
+      "concurrency": 64,
+      "minRps": 7089.4422695889525,
+      "medianRps": 7389.653148475739,
+      "maxRps": 7531.645433283337,
+      "medianResponses": 37018
+    },
+    {
+      "target": "nestjs-express",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "concurrency": 64,
+      "minRps": 5501.33766144824,
+      "medianRps": 6573.495615148172,
+      "maxRps": 6582.227875497824,
+      "medianResponses": 32912
+    },
+    {
+      "target": "nestjs-express",
+      "kind": "compressed",
+      "encoding": "br",
+      "concurrency": 64,
+      "minRps": 5424.052660407964,
+      "medianRps": 6167.080940543461,
+      "maxRps": 6301.9207445123675,
+      "medianResponses": 30891
+    },
+    {
+      "target": "nestjs-fastify",
+      "kind": "uncompressed",
+      "concurrency": 64,
+      "minRps": 9884.001585869271,
+      "medianRps": 10236.345523684968,
+      "maxRps": 10942.833755338372,
+      "medianResponses": 51241
+    },
+    {
+      "target": "nestjs-fastify",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "concurrency": 64,
+      "minRps": 4384.975116045546,
+      "medianRps": 4497.737540153653,
+      "maxRps": 5018.712204572972,
+      "medianResponses": 22543
+    },
+    {
+      "target": "nestjs-fastify",
+      "kind": "compressed",
+      "encoding": "br",
+      "concurrency": 64,
+      "minRps": 4370.337596159015,
+      "medianRps": 4771.398470313361,
+      "maxRps": 5055.672696492112,
+      "medianResponses": 23907
+    },
+    {
+      "target": "nestjs-node",
+      "kind": "uncompressed",
+      "concurrency": 64,
+      "minRps": 10292.533311950454,
+      "medianRps": 10388.577158995708,
+      "maxRps": 10643.718670210648,
+      "medianResponses": 52014
+    },
+    {
+      "target": "nestjs-node",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "concurrency": 64,
+      "minRps": 7083.407415883029,
+      "medianRps": 7308.720631028083,
+      "maxRps": 7598.041518302916,
+      "medianResponses": 36601
+    },
+    {
+      "target": "nestjs-node",
+      "kind": "compressed",
+      "encoding": "br",
+      "concurrency": 64,
+      "minRps": 6848.038565380847,
+      "medianRps": 7438.452950794884,
+      "maxRps": 7612.911036848464,
+      "medianResponses": 37256
+    },
+    {
+      "target": "nestjx",
+      "kind": "uncompressed",
+      "concurrency": 64,
+      "minRps": 12530.675369840694,
+      "medianRps": 12535.329531811227,
+      "maxRps": 13161.503960618425,
+      "medianResponses": 62736
+    },
+    {
+      "target": "nestjx",
+      "kind": "compressed",
+      "encoding": "gzip",
+      "concurrency": 64,
+      "minRps": 12202.047416393283,
+      "medianRps": 12703.391660053703,
+      "maxRps": 13143.764182459548,
+      "medianResponses": 63587
+    },
+    {
+      "target": "nestjx",
+      "kind": "compressed",
+      "encoding": "br",
+      "concurrency": 64,
+      "minRps": 11182.67929293132,
+      "medianRps": 12277.341566945755,
+      "maxRps": 12351.448063235797,
+      "medianResponses": 61451
+    },
+    {
+      "target": "nestjx",
+      "kind": "uncompressed-default",
+      "concurrency": 64,
+      "minRps": 12048.441802708203,
+      "medianRps": 12670.263419485886,
+      "maxRps": 12892.901375998443
+    }
+  ]
+}

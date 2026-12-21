@@ -16,7 +16,8 @@
     "test:e2e": "vitest run tests/e2e examples/*/test",
     "test:consumer": "bash scripts/consumer-smoke.sh",
     "benchmark": "bun run --cwd packages/native build:release && bun run --cwd packages/platform-rust build && tsc -p benchmarks && node benchmarks/dist/scripts/run.mjs",
-    "benchmark:compression": "bun run --cwd packages/native build:release && bun run --cwd packages/platform-rust build && tsc -p benchmarks && node benchmarks/dist/scripts/compression.mjs"
+    "benchmark:compression": "bun run --cwd packages/native build:release && bun run --cwd packages/platform-rust build && tsc -p benchmarks && node benchmarks/dist/scripts/compression.mjs",
+    "benchmark:cost-efficiency": "bun run --cwd packages/native build:release && bun run --cwd packages/platform-rust build && tsc -p benchmarks && python3 benchmarks/cost-efficiency/run.py"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

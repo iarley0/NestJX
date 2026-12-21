@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "source": "benchmarks/results/compression-2026-12-19T20-15-55.145Z.json",
+  "status": "historical-throughput-only",
+  "existingMedianRps": {
+    "express": { "identity": 7389.65, "gzip": 6573.5, "br": 6167.08 },
+    "fastify": { "identity": 10236.35, "gzip": 4497.74, "br": 4771.4 },
+    "nodeAdapter": { "identity": 10388.58, "gzip": 7308.72, "br": 7438.45 },
+    "nestjx": { "identity": 12535.33, "gzip": 12703.39, "br": 12277.34 }
+  },
+  "limitations": [
+    "The diagnostic was not run under comparable CPU or memory cgroups.",
+    "It did not establish CPU seconds per successful request, throttling, cgroup peak memory, PSS, OOM behavior, or an SLO-constrained sustainable rate.",
+    "The adapters use distinct compression integrations; equivalent compression output and levels were not demonstrated.",
+    "NestJX gzip exceeding its identity throughput is an observed result, not evidence of lower infrastructure cost or a verified compression speedup.",
+    "Cloud pricing and workload demand assumptions are absent; no cloud savings conclusion follows."
+  ],
+  "resourceConstrainedEvidence": {
+    "status": "representative-single-profile-capacity-ladder; full matrix pending",
+    "command": "bun run benchmark:cost-efficiency -- --adapters nestjs-express nestjs-fastify nestjs-node nestjx --profiles 5 --scenarios small --rates 100 500 1000 --duration 3 --warmup 1 --repetitions 5",
+    "limitations": [
+      "The five-repetition capacity ladder covers only the small JSON route and one 2-vCPU/1024-MiB profile.",
+      "The six-profile, all-workload matrix must be run before broad infrastructure conclusions."
+    ],
+    "allWorkloadSmoke": {
+      "resultFile": "benchmarks/results/cost-efficiency-20261219T220249051945Z.json",
+      "command": "bun run benchmark:cost-efficiency -- --adapters nestjs-express nestjs-fastify nestjs-node nestjx --profiles 5 --scenarios small medium validate jwt postgres authenticated-postgres mixed compression --compression-levels 1 5 9 --rates 100 --duration 1 --warmup 0 --repetitions 1",
+      "scope": "one profile, one 100 RPS rate, one repetition; 7 workloads plus identity/gzip/Brotli at levels 1/5/9",
+      "samples": 56,
+      "sloPasses": "56 of 56",
+      "completeMetrics": "56 of 56"
+    },
+    "capacityLadderResultFile": "benchmarks/results/cost-efficiency-20261219T215905805969Z.json",
+    "capacityLadder": {
+      "adapters": ["nestjs-express", "nestjs-fastify", "nestjs-node", "nestjx"],
+      "scenario": "small",
+      "profile": "2 vCPU / 1024 MiB",
+      "rates": [100, 500, 1000],
+      "repetitionsPerRate": 5,
+      "highestTestedPassingOfferedRps": {
+        "nestjs-express": 1000,
+        "nestjs-fastify": 1000,
+        "nestjs-node": 1000,
+        "nestjx": 500
+      },
+      "nestjsAdaptersRightCensoredAtTopTestedRate": true
+    }
+  }
+}

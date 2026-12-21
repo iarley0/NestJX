@@ -424,12 +424,16 @@ export function createServer(options: Options = {}) {
         config,
         routes,
         callback,
-        (streamId: number) => {
+        (closeId: number) => {
+          const disconnected = closeId > 0
+          const streamId = Math.abs(closeId)
           const entry = activeStreams.get(streamId)
           if (!entry) return
           activeStreams.delete(streamId)
           entry.writer.abort()
-          entry.onCancel?.()
+          if (disconnected) {
+            entry.onCancel?.()
+          }
         },
       )
       return {

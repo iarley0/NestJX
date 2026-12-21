@@ -1,0 +1,67 @@
+{
+  "source": {
+    "commit": "7a2a906bc1cf9aec69807a1f7eb89dfdcad18782",
+    "branch": "feat/nestjx-release-hardening",
+    "pre_run_task_source_diff": false
+  },
+  "benchmark": {
+    "command": "bun run benchmark:compression",
+    "exit_code": 0,
+    "result_file": "benchmarks/results/compression-2026-12-19T20-15-55.145Z.json",
+    "started": "2026-12-19T20:15:55.145Z",
+    "approximate_duration_seconds": 305,
+    "duration_basis": "Elapsed from raw JSON started timestamp to filesystem modification time; runner did not report duration.",
+    "payload_bytes": 32768,
+    "concurrency": 64,
+    "warmup_seconds": 3,
+    "measured_duration_seconds_per_round": 5,
+    "rounds": 3,
+    "samples_count": 39,
+    "summary_rows_count": 13,
+    "targets": [
+      "nestjs-express",
+      "nestjs-fastify",
+      "nestjs-node",
+      "nestjx"
+    ],
+    "scenarios": [
+      "nestjs-express/compressed/br",
+      "nestjs-express/compressed/gzip",
+      "nestjs-express/uncompressed",
+      "nestjs-fastify/compressed/br",
+      "nestjs-fastify/compressed/gzip",
+      "nestjs-fastify/uncompressed",
+      "nestjs-node/compressed/br",
+      "nestjs-node/compressed/gzip",
+      "nestjs-node/uncompressed",
+      "nestjx/compressed/br",
+      "nestjx/compressed/gzip",
+      "nestjx/uncompressed",
+      "nestjx/uncompressed-default"
+    ],
+    "errors_total": 0,
+    "timeouts_total": 0
+  },
+  "environment": {
+    "os": "Omarchy 4.6.1 (Arch Linux based)",
+    "kernel": "Linux 7.3.6-17-omarchy x86_64",
+    "architecture": "x86_64",
+    "cpu": "AMD Ryzen 7 5700G with Radeon Graphics",
+    "logical_cpus": 16,
+    "memory_bytes": 31302680576,
+    "node": "v24.22.3",
+    "bun": "1.4.5",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "hashes": {
+    "raw_json_sha256": "051bce93b3acc4966de38fa60196f83788d4dda1f68cffbdfbe3e5a8969af64c",
+    "native_addon_sha256": null,
+    "source_build_hashes": null,
+    "unavailable_note": "The benchmark harness does not record native addon or source build hashes; no build hash was safely available from its output."
+  },
+  "limitations": [
+    "Diagnostic compression benchmark only; not the full adapter matrix or a general-purpose competitive claim.",
+    "Scenarios cover 32 KiB JSON responses and uncompressed/gzip/Brotli; no Zstandard scenario.",
+    "Harness raw output lacks host/build hashes; environment details are complemented here."
+  ]
+}

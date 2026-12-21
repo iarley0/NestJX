@@ -2,7 +2,7 @@
 
 ## Native compression benchmark status
 
-The opt-in native response compression path is covered by real HTTP tests for gzip, Brotli and Zstandard, including decompressed JSON integrity. A comparable 32 KiB JSON benchmark against Express, Fastify, NodeAdapter and NestJX has not yet been run; the existing Phase 7 tables below are uncompressed and must not be used as compression performance evidence. Do not infer a throughput gain from compression correctness tests.
+The opt-in native response compression path is covered by real HTTP tests for gzip, Brotli and Zstandard, including decompressed JSON integrity. A preliminary 32 KiB JSON benchmark against Express, Fastify, NodeAdapter and NestJX is available ([raw results](../benchmarks/results/compression-2026-12-18T23-35-50.901Z.json)): it ran gzip and Brotli, but not Zstandard, with 64 connections, three 5-second rounds and 39 samples. It recorded no errors or timeouts, but lacks host, OS, CPU and build-hash metadata, so it is insufficient for reproducible comparative performance claims. The existing Phase 7 tables below are uncompressed and must not be used as compression performance evidence. Do not infer a throughput gain from compression correctness tests.
 
 ## What changed
 

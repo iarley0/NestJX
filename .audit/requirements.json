@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0",
+  "baseline_head": "0140c358eaf6b518001cb6f5dcfa59f3da4a1027",
+  "overall_status": "incomplete",
+  "requirements": [
+    {
+      "id": "REQ-AUDIT-01",
+      "requirement": "Inventory the repository baseline, workspace structure, and verified toolchain.",
+      "status": "completed",
+      "evidence": [
+        "inventory.json"
+      ]
+    },
+    {
+      "id": "REQ-AUDIT-02",
+      "requirement": "Record baseline commands accurately, including failures and commands not run.",
+      "status": "completed",
+      "evidence": [
+        "baseline.json"
+      ]
+    },
+    {
+      "id": "REQ-AUDIT-03",
+      "requirement": "Track concrete confirmed findings with severity, confidence, status, source locations, and acceptance tests.",
+      "status": "completed",
+      "evidence": [
+        "findings.json"
+      ]
+    },
+    {
+      "id": "REQ-AUDIT-04",
+      "requirement": "Verify delegated fixes and their acceptance tests.",
+      "status": "completed",
+      "evidence": [
+        "findings.json: NX-AUD-001 through NX-AUD-004 are verified against CI configuration and focused/full local validation evidence."
+      ]
+    },
+    {
+      "id": "REQ-AUDIT-05",
+      "requirement": "Complete broad repository hardening and release-readiness validation.",
+      "status": "in_progress",
+      "evidence": [
+        "evidence/local-validation.json records the passing canonical local validation and focused checks.",
+        "evidence/local-validation.json:security_checks records passing cargo audit and cargo deny checks; fuzzing is blocked by absent fuzz/Cargo.toml, and Miri and sanitizers were not run.",
+        "The candidate compression diagnostic was run; the full adapter performance benchmark and full hardening remain incomplete.",
+        "Hosted macOS/Windows native-runner proof and post-publication registry install verification remain outstanding."
+      ]
+    },
+    {
+      "id": "REQ-AUDIT-06",
+      "requirement": "Preserve existing tracked local modifications and avoid source or instruction edits.",
+      "status": "completed",
+      "evidence": [
+        "The audit artifacts are restricted to .audit/; repository contains pre-existing working-tree modifications that remain outside this audit."
+      ]
+    }
+  ],
+  "unevaluated_scope": [
+    "Full repository security and correctness review beyond the recorded Cargo dependency checks",
+    "Full NestJS compatibility matrix",
+    "Full repository security and correctness hardening",
+    "Full adapter performance benchmark on the candidate; the compression diagnostic does not satisfy this scope",
+    "Cross-platform release validation beyond the supplied outstanding evidence"
+  ],
+  "acceptance_warning": "No repository-wide acceptance, complete hardening, or release readiness is claimed."
+}

@@ -356,9 +356,16 @@ impl Reply {
         let stop_tx_drop = stop_tx.clone();
         let on_close: Box<dyn FnOnce(StreamCloseReason) + Send + Sync> = Box::new(move |reason| {
             let _ = stop_tx_drop.send(true);
-            if reason == StreamCloseReason::ClientDisconnected {
-                on_stream_close.call(stream_id_i64, ThreadsafeFunctionCallMode::NonBlocking);
-            }
+            let disconnected = reason == StreamCloseReason::ClientDisconnected;
+            // Keep the close reason in the sign so the N-API callback stays single-argument.
+            on_stream_close.call(
+                if disconnected {
+                    stream_id_i64
+                } else {
+                    -stream_id_i64
+                },
+                ThreadsafeFunctionCallMode::NonBlocking,
+            );
         });
         let mut response = ServerResponse::new(ResponseBody::Stream(ResponseStream {
             rx: chunk_rx,
