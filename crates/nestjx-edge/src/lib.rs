@@ -1,3 +1,11 @@
+mod auth;
+mod cache;
+mod rate;
+
+pub use auth::{CLAIMS_HEADER, JwtAuthLayer};
+pub use cache::ResponseCacheLayer;
+pub use rate::{REMAINING_HEADER, RateLimitLayer};
+
 use std::fmt;
 
 use nestjx_core::{HttpRequest, HttpResponse, RouteMeta};
@@ -125,5 +133,81 @@ mod tests {
         let (name, _) = pipeline.on_request(&mut req, &meta).unwrap();
         assert_eq!(name, "block");
         assert!(req.headers.get_all("trace").iter().eq(["a", "stop"]));
+    }
+
+    #[test]
+    fn jwt_rejects_expiry_signature_and_spoofed_claims() {
+        use http::{StatusCode, header};
+        use jsonwebtoken::{EncodingKey, Header, encode};
+
+        let secret = [7; 32];
+        let layer = JwtAuthLayer::new("HS256", &secret, "issuer", "api").unwrap();
+        let mut req = request();
+        let meta = RouteMeta::default();
+        let sign = |key: &[u8], exp: u64| {
+            let claims = serde_json::json!({"iss":"issuer", "aud":"api", "exp": exp});
+            encode(
+                &Header::default(),
+                &claims,
+                &EncodingKey::from_secret(key).unwrap(),
+            )
+            .unwrap()
+        };
+        let future = jsonwebtoken::get_current_timestamp() + 60;
+        for token in [sign(&secret, 1), sign(&[8; 32], future)] {
+            req.headers.insert(CLAIMS_HEADER, "forged".parse().unwrap());
+            req.headers.insert(
+                header::AUTHORIZATION,
+                format!("Bearer {token}").parse().unwrap(),
+            );
+            assert!(
+                matches!(layer.on_request(&mut req, &meta), EdgeDecision::ShortCircuit(res) if res.status() == StatusCode::UNAUTHORIZED)
+            );
+            assert!(!req.headers.contains_key(CLAIMS_HEADER));
+        }
+        let token = sign(&secret, future);
+        req.headers.insert(
+            header::AUTHORIZATION,
+            format!("Bearer {token}").parse().unwrap(),
+        );
+        assert!(matches!(
+            layer.on_request(&mut req, &meta),
+            EdgeDecision::Continue
+        ));
+        assert_eq!(req.headers[CLAIMS_HEADER], token.split('.').nth(1).unwrap());
+    }
+
+    #[test]
+    fn cache_evicts_oldest_and_rejects_oversized_responses() {
+        let cache = ResponseCacheLayer::new(1024).unwrap();
+        let meta = RouteMeta {
+            cache_ttl_ms: Some(60_000),
+            ..RouteMeta::default()
+        };
+        let mut req = request();
+        req.headers.insert("host", "local".parse().unwrap());
+        for (path, len) in [("/a", 600), ("/b", 600), ("/big", 1025)] {
+            req.uri = path.parse().unwrap();
+            let mut res = HttpResponse::new(ResponseBody::Buffered(vec![0; len].into()));
+            cache.on_response(&req, &mut res, &meta);
+        }
+        for path in ["/a", "/big"] {
+            req.uri = path.parse().unwrap();
+            assert!(matches!(
+                cache.on_request(&mut req, &meta),
+                EdgeDecision::Continue
+            ));
+        }
+        req.uri = "/b".parse().unwrap();
+        assert!(matches!(
+            cache.on_request(&mut req, &meta),
+            EdgeDecision::ShortCircuit(_)
+        ));
+        req.headers
+            .insert("cookie", "session=private".parse().unwrap());
+        assert!(matches!(
+            cache.on_request(&mut req, &meta),
+            EdgeDecision::Continue
+        ));
     }
 }

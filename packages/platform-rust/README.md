@@ -81,3 +81,51 @@ backpressure and disconnect cancellation. Call `adapter.getMetrics()` and
 `adapter.getPrometheusMetrics()` for runtime observability.
 
 See the repository [configuration guide](../../docs/configuration.md) for all limits, the default 128 concurrent-request permits, and the conditions that produce HTTP 503 overload responses.
+
+## Native edge policies
+
+Enable any combination of the three layers. They run in Rust after HTTP validation
+and body limits, in the order rate limit, JWT, then cache. Rejections and hits skip
+all JavaScript middleware, guards and controllers. Misses use the normal Nest lifecycle.
+
+```ts
+import { Controller, Get } from '@nestjs/common'
+import { Edge, RustAdapter } from 'nestjx'
+
+const adapter = new RustAdapter({
+  edge: {
+    jwt: { algorithm: 'HS256', key: process.env.AUTH_SECRET!, issuer: 'example', audience: 'api' },
+    rateLimit: { capacity: 100, refillPerSecond: 20 },
+    cache: { maxBytes: 8 * 1024 * 1024 },
+  },
+})
+
+@Controller()
+class StatusController {
+  @Get('health')
+  @Edge({ auth: false, cacheTtlMs: 1000, rateLimit: { capacity: 10, refillPerSecond: 5 } })
+  health() { return { status: 'ok' } }
+}
+```
+
+- JWT protects requests by default when configured. Use a random secret of at least
+  32 bytes for HS256 or a PEM public key for RS256 or EdDSA. Tokens require a valid
+  signature, expiration, issuer and audience. Rust checks `nbf` when present. The
+  adapter exposes verified claims as `RustRequest.authClaims`. Rust strips incoming
+  `x-nestjx-auth-claims` even if JWT is disabled. Keep authorization checks in guards.
+- Rate limits use a process-local token bucket shared across clients. A method
+  override replaces the global bucket for that method and route pattern. Path
+  parameter values share one bucket. Responses include `x-ratelimit-remaining`,
+  and 429 includes `Retry-After`.
+- Set `cacheTtlMs` **only for public responses that are identical across users**.
+  Do not cache routes that rely on a guard, personalized headers or middleware side
+  effects. The cache stores buffered 200 responses by method (GET or HEAD), host,
+  path, query and Accept-Encoding. Authorization, cookies, Set-Cookie, cache-control
+  directives and unsupported Vary values bypass caching. Entries expire on read
+  and are evicted in insertion order. The byte budget covers keys, headers,
+  bodies and entry sizes, excluding allocator and map overhead. Eligible responses
+  include `x-nestjx-cache: HIT` or `MISS`.
+- Read per-layer short circuits through `adapter.getMetrics().edgeShortCircuits`
+  or `nestjx_edge_short_circuit_total` in `adapter.getPrometheusMetrics()`.
+  Rebuild the matching native addon when upgrading. Older binaries cannot enforce
+  these policies and are rejected at load time.

@@ -48,3 +48,20 @@ it('rejects incomplete PEM sources, invalid stream caps and shutdown deadlines',
     expect(() => createServer({ metrics } as never)).toThrow('metrics')
   }
 })
+
+it('rejects malformed edge settings and missing route dependencies before listening', async () => {
+  for (const edge of [
+    { jwt: { algorithm: 'none' } },
+    { rateLimit: { capacity: 0, refillPerSecond: 1 } },
+    { rateLimit: { capacity: 1, refillPerSecond: 0.2 } },
+    { cache: { maxBytes: 2 ** 32 } },
+    { unknown: true },
+  ]) expect(() => createServer({ edge } as never)).toThrow()
+
+  for (const edge of [{ auth: true }, { cacheTtlMs: 100 }]) {
+    const server = createServer()
+    server.registerRoute({ method: 'GET', path: '/', edge })
+    server.setHandler(async () => ({ status: 200 }))
+    await expect(server.listen()).rejects.toThrow('requires edge.')
+  }
+})

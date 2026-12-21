@@ -38,7 +38,7 @@ use nestjx_core::{
     Metrics, Request, RequestId, RequestIdConfig, ResponseBody, ResponseStream, ServerConfig,
     ServerResponse, StreamCloseReason, is_safe_request_id,
 };
-use nestjx_edge::EdgePipeline;
+use nestjx_edge::{CLAIMS_HEADER, EdgePipeline, REMAINING_HEADER};
 use nestjx_router::Router;
 use tokio::{
     io::{AsyncRead, AsyncWrite},
@@ -767,8 +767,11 @@ where
 
     async fn serve(
         &self,
-        req: http::Request<Incoming>,
+        mut req: http::Request<Incoming>,
     ) -> Result<http::Response<HyperBody>, Infallible> {
+        // No external value may enter the trusted edge context, even with an empty pipeline.
+        req.headers_mut().remove(CLAIMS_HEADER);
+        req.headers_mut().remove(REMAINING_HEADER);
         let version = req.version();
         let h2 = version == Version::HTTP_2;
         let is_head = req.method() == Method::HEAD;
@@ -1022,20 +1025,30 @@ where
             route,
             body,
         };
-        if let Some((layer, response)) = self.pipeline.on_request(&mut request, &meta) {
+        let decision = self.pipeline.on_request(&mut request, &meta);
+        let remaining = request.headers.remove(REMAINING_HEADER);
+        let mut response = if let Some((layer, response)) = decision {
             if let Some(counter) = self.metrics.edge_short_circuits.get(layer) {
                 counter.fetch_add(1, Relaxed);
             }
-            return Ok((response, permit, active_guard));
-        }
-        // The handler takes ownership. Only retain a snapshot when response hooks can run.
-        let snapshot = (!self.pipeline.is_empty()).then(|| request.clone());
-        let mut response = (self.handler)(request)
-            .await
-            .map_err(|e| e.status())?
-            .into_server_response();
-        if let Some(request) = snapshot {
-            self.pipeline.on_response(&request, &mut response, &meta);
+            response
+        } else {
+            // The handler takes ownership. Only retain a snapshot when response hooks can run.
+            let snapshot = (!self.pipeline.is_empty()).then(|| request.clone());
+            let mut response = (self.handler)(request)
+                .await
+                .map_err(|e| e.status())?
+                .into_server_response();
+            if let Some(request) = snapshot {
+                self.pipeline.on_response(&request, &mut response, &meta);
+            }
+            response
+        };
+        // Per-request values must never be stored in a cached response.
+        if let Some(value) = remaining {
+            response
+                .headers_mut()
+                .insert("x-ratelimit-remaining", value);
         }
         Ok((response, permit, active_guard))
     }

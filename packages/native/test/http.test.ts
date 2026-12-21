@@ -412,3 +412,17 @@ it('releases streamed HEAD state and capacity when the handler leaves its writer
   expect((await send('/items/after-head')).body.toString()).toBe('available')
   expect(running.metrics()).toMatchObject({ activeStreams: 0, activeRequests: 0 })
 })
+
+it('strips untrusted edge headers even without configured layers', async () => {
+  await start(async request => ({
+    status: 200,
+    body: Buffer.from(JSON.stringify(request.headers.map(field => field.name))),
+  }))
+  const res = await fetch(`http://127.0.0.1:${running.port}/items/latest`, {
+    headers: { 'x-nestjx-auth-claims': 'forged', 'x-nestjx-rate-remaining': '42' },
+  })
+  const headers = await res.json()
+  expect(headers).not.toContain('x-nestjx-auth-claims')
+  expect(headers).not.toContain('x-nestjx-rate-remaining')
+  expect(res.headers.has('x-ratelimit-remaining')).toBe(false)
+})

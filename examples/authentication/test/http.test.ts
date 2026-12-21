@@ -1,13 +1,13 @@
 import { NestFactory } from '@nestjs/core'
 import { RustAdapter } from 'nestjx'
 import { afterAll, beforeAll, expect, it } from 'vitest'
-import { AppModule, withRequestContext, signToken } from '../src/app.module.js'
+import { AppModule, jwt, withRequestContext, signToken } from '../src/app.module.js'
 
 let app: Awaited<ReturnType<typeof NestFactory.create>>
 let base: string
 
 beforeAll(async () => {
-  app = await NestFactory.create(AppModule, new RustAdapter(), { logger: false, abortOnError: false })
+  app = await NestFactory.create(AppModule, new RustAdapter({ edge: { jwt } }), { logger: false, abortOnError: false })
   app.use(withRequestContext)
   await app.listen(0, '127.0.0.1')
   base = await app.getUrl()
