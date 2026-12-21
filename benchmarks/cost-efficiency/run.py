@@ -224,8 +224,10 @@ def measure(adapter, profile, scenario, rate, args, repetition, compression=None
                 stream = load[key]
                 attempts = sum(stream["statusCodeDistribution"].values()) + sum(stream["errorDistribution"].values())
                 offered_rate_attained &= attempts >= rate * share * measured_duration * .99
-        passed = (metrics_complete and offered_rate_attained and not oom and p95 <= args.slo_p95
-                  and p99 <= args.slo_p99 and error_rate <= args.max_error_rate)
+        passed = slo_passed(
+            metrics_complete, offered_rate_attained, oom, p95, p99,
+            unexpected, timeouts, error_rate, args,
+        )
         return {
             "adapter": adapter, "profile": {"vCPU": cpu, "memoryMiB": memory}, "scenario": scenario,
             "compression": compression, "compressionLevel": args.compression_level if compression else None,
@@ -332,6 +334,20 @@ def ramp(adapter, profile, scenario, args, slo, encoding, level):
     samples.append(capacity_summary(adapter, profile, scenario, samples, args.repetitions,
                                     slo, encoding, level))
     return samples
+
+
+def slo_passed(metrics_complete, offered_rate_attained, oom, p95, p99,
+               unexpected, timeouts, error_rate, args):
+    return (
+        metrics_complete
+        and offered_rate_attained
+        and not oom
+        and p95 <= args.slo_p95
+        and p99 <= args.slo_p99
+        and unexpected == 0
+        and timeouts == 0
+        and error_rate <= args.max_error_rate
+    )
 
 
 def capacity_summary(adapter, profile, scenario, samples, repetitions, slo,
@@ -492,7 +508,7 @@ def main():
     parser.add_argument("--loadgen-max-concurrency", type=int, default=512)
     parser.add_argument("--warmup", type=int, default=5)
     parser.add_argument("--repetitions", type=int, default=3)
-    parser.add_argument("--max-error-rate", type=float, default=.001)
+    parser.add_argument("--max-error-rate", type=float, default=0.0)
     parser.add_argument("--slo-p95", type=float, default=50)
     parser.add_argument("--slo-p99", type=float, default=100)
     parser.add_argument("--compression-levels", nargs="+", type=int, default=[1, 5, 9])

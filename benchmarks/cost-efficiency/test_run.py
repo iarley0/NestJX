@@ -61,6 +61,17 @@ class EdgeLoadTest(unittest.TestCase):
         self.assertEqual(result["statusCodeDistribution"]["200"], 30000)
 
 
+class SloTest(unittest.TestCase):
+    def test_requires_zero_errors_and_timeouts(self):
+        args = type("Args", (), {"slo_p95": 50, "slo_p99": 100, "max_error_rate": 0.0})
+        self.assertTrue(run.slo_passed(True, True, False, 10, 20, 0, 0, 0.0, args))
+        self.assertFalse(run.slo_passed(True, True, False, 10, 20, 1, 0, 0.0001, args))
+        self.assertFalse(run.slo_passed(True, True, False, 10, 20, 0, 1, 0.0001, args))
+        relaxed = type("Args", (), {"slo_p95": 50, "slo_p99": 100, "max_error_rate": 0.001})
+        self.assertFalse(run.slo_passed(True, True, False, 10, 20, 1, 0, 0.0001, relaxed))
+        self.assertFalse(run.slo_passed(True, True, False, 10, 20, 0, 1, 0.0001, relaxed))
+
+
 class CostModelTest(unittest.TestCase):
     def test_preserves_edge_offload_compression_variants(self):
         payload = {
