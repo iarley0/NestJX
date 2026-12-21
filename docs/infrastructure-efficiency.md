@@ -41,7 +41,7 @@ PostgreSQL container unless `--database-url` is set.
 The runner ramps through strictly increasing constant-arrival rates (`oha -q`,
 defaulting to the doubling ladder `100` through `102400`) and stops after the
 first rate where any repetition fails the SLO (`p95 <= 50 ms`, `p99 <= 100 ms`,
-unexpected errors `<= 0.1%`, and no observed OOM). It reports the highest tested
+zero unexpected errors, zero timeouts, and no observed OOM). It reports the highest tested
 rate where all repetitions pass. This is a stepped ceiling rather than a binary
 search: supply a finer `--rates` ladder around the capacity of interest when
 higher resolution is needed. A sample is rejected if the load generator misses
@@ -142,22 +142,23 @@ bun run benchmark:cost-efficiency -- \
   --rates 4000 8000 12000 16000 20000 24000
 ```
 
-Raw output: [cost-efficiency-20261221T224943627031Z.json](../benchmarks/results/cost-efficiency-20261221T224943627031Z.json)
-(commit `9ea880d`). All values are 3-repetition medians.
+Raw output: [cost-efficiency-20261221T233652544110Z.json](../benchmarks/results/cost-efficiency-20261221T233652544110Z.json)
+(commit `e991d26`, `max_error_rate: 0.0`). All values are 3-repetition medians;
+every `passedSlo: true` sample (48/48) recorded zero errors and zero timeouts.
+All four adapters saturated uncensored (`capacitySearchCensored: false`).
 
-| Adapter | Max SLO RPS | Next step | At max: p50 / p95 / p99 (ms) | At max: peak mem (MiB) | At 12,000 RPS: p95 / p99 (ms) | At 12,000 RPS: CPU (s/1M) |
+| Adapter | Max SLO RPS | Next step | At max: p50 / p95 / p99 (ms) | At max: peak mem (MiB) | At 8,000 RPS: p95 / p99 (ms) | At 8,000 RPS: CPU (s/1M) |
 | --- | ---: | --- | ---: | ---: | ---: | ---: |
-| `nestjs-express` | 12,000 | 0/3 at 16,000 | 0.79 / 6.84 / 27.08 | 92.5 | 6.84 / 27.08 | 74.7 |
-| `nestjs-fastify` | 20,000 | 0/3 at 24,000 | 0.74 / 6.71 / 48.15 | 89.9 | 0.86 / 1.42 | 46.8 |
-| `nestjs-node` | 24,000 | Right-censored (3/3 at 24,000) | 1.41 / 36.98 / 82.35 | 85.5 | 0.71 / 1.11 | 42.1 |
-| `nestjx` | 12,000 | 2/3 at 16,000 | 0.23 / 0.48 / 0.83 | 69.9 | 0.48 / 0.83 | 50.1 |
+| `nestjs-express` | 12,000 | 0/3 at 16,000 | 0.78 / 6.36 / 26.10 | 81.2 | 0.86 / 1.18 | 76.6 |
+| `nestjs-fastify` | 20,000 | 0/3 at 24,000 | 0.81 / 8.74 / 41.61 | 90.3 | 0.51 / 0.72 | 47.8 |
+| `nestjs-node` | 20,000 | 1/3 at 24,000 | 0.61 / 1.52 / 4.79 | 84.1 | 0.45 / 0.62 | 43.6 |
+| `nestjx` | 8,000 | 2/3 at 12,000 | 0.17 / 0.35 / 0.54 | 69.2 | 0.35 / 0.54 | 53.3 |
 
-On this 19-byte uncompressed route with no edge offload, `nestjs-node` and
-`nestjs-fastify` use less CPU per million requests and reach higher single-vCPU
-SLO ceilings than `nestjx`. At 16,000 RPS, `nestjx` kept latency at
-`p95 0.65–0.69 ms` and `p99 1.46–1.69 ms` with zero timeouts, but one repetition
-returned 1,201 HTTP 503 responses (0.25% error rate) from its default 128-permit
-admission limit.
+On this 19-byte uncompressed route with no edge offload, `nestjs-node`,
+`nestjs-fastify`, and `nestjs-express` reach higher single-vCPU zero-error SLO
+ceilings than `nestjx`. At 12,000 RPS, `nestjx` passed 2/3 repetitions with 0
+errors and 0 timeouts, while repetition 2 returned 66 HTTP 503 responses
+(359,913 HTTP 200) from its default 128-permit admission limit.
 
 The six-profile, multi-workload capacity matrix has not been run; these
 single-profile runs do not establish broad cloud infrastructure savings.

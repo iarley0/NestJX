@@ -98,7 +98,7 @@ bun run benchmark:cost-efficiency -- \
   --rates 4000 8000 12000 16000 20000 24000
 ```
 
-Both runs below used Linux x64 (AMD Ryzen 7 5700G, 16 logical CPUs), Docker `node:24-bookworm-slim` (Node v24.24.0 inside the app container), NestJS 12.7.2, Rust 1.100.1, `oha 1.17.0` on the host, a `1 vCPU / 256 MiB` cgroup v2 container limit (profile 2), 5 s warm-up, 30 s measured windows, 3 repetitions per rate, and SLO thresholds of `p95 <= 50 ms`, `p99 <= 100 ms`, unexpected errors `<= 0.1%`, and zero OOM kills. NestJX used its default `maxConcurrentRequests: 128` admission cap.
+Both runs below used Linux x64 (AMD Ryzen 7 5700G, 16 logical CPUs), Docker `node:24-bookworm-slim` (Node v24.24.0 inside the app container), NestJS 12.7.2, Rust 1.100.1, `oha 1.17.0` on the host, a `1 vCPU / 256 MiB` cgroup v2 container limit (profile 2), 5 s warm-up, 30 s measured windows, 3 repetitions per rate, and SLO thresholds of `p95 <= 50 ms`, `p99 <= 100 ms`, **zero unexpected errors, zero timeouts**, and zero OOM kills. Every `passedSlo: true` sample in both JSON files recorded 0 errors and 0 timeouts. NestJX used its default `maxConcurrentRequests: 128` admission cap.
 
 ### Edge-offload comparison (1 vCPU / 256 MiB)
 
@@ -116,16 +116,16 @@ Raw data: [cost-efficiency-20261221T221132226131Z.json](benchmarks/results/cost-
 
 ### Trivial `GET /json` caveat (1 vCPU / 256 MiB)
 
-Raw data: [cost-efficiency-20261221T224943627031Z.json](benchmarks/results/cost-efficiency-20261221T224943627031Z.json). On a trivial 19-byte uncompressed `GET /json` route with no JWT, rate limiting, caching, or compression, every request crosses the Rust/Node-API boundary without offloaded edge work to amortize that cost. Under the same `1 vCPU / 256 MiB` limit and SLO, `nestjs-node` and `nestjs-fastify` sustained higher single-vCPU throughput and lower CPU per million requests than `nestjx`:
+Raw data: [cost-efficiency-20261221T233652544110Z.json](benchmarks/results/cost-efficiency-20261221T233652544110Z.json). On a trivial 19-byte uncompressed `GET /json` route with no JWT, rate limiting, caching, or compression, every request crosses the Rust/Node-API boundary without offloaded edge work to amortize that cost. Under the same `1 vCPU / 256 MiB` limit and zero-error/zero-timeout SLO, `nestjs-node`, `nestjs-fastify`, and `nestjs-express` all sustained higher single-vCPU throughput than `nestjx`:
 
-| Adapter | Max SLO RPS | Next step | At max: p95 / p99 (ms) | At max: peak mem (MiB) | At 12,000 RPS: p95 / p99 (ms) | At 12,000 RPS: CPU (s/1M) |
+| Adapter | Max SLO RPS | Next step | At max: p95 / p99 (ms) | At max: peak mem (MiB) | At 8,000 RPS: p95 / p99 (ms) | At 8,000 RPS: CPU (s/1M) |
 | --- | ---: | --- | ---: | ---: | ---: | ---: |
-| `nestjs-express` | 12,000 | 0/3 at 16,000 | 6.84 / 27.08 | 92.5 | 6.84 / 27.08 | 74.7 |
-| `nestjs-fastify` | 20,000 | 0/3 at 24,000 | 6.71 / 48.15 | 89.9 | 0.86 / 1.42 | 46.8 |
-| `nestjs-node` | 24,000 | Right-censored (3/3 at 24,000) | 36.98 / 82.35 | 85.5 | 0.71 / 1.11 | 42.1 |
-| `nestjx` | 12,000 | 2/3 at 16,000 | 0.48 / 0.83 | 69.9 | 0.48 / 0.83 | 50.1 |
+| `nestjs-express` | 12,000 | 0/3 at 16,000 | 6.36 / 26.10 | 81.2 | 0.86 / 1.18 | 76.6 |
+| `nestjs-fastify` | 20,000 | 0/3 at 24,000 | 8.74 / 41.61 | 90.3 | 0.51 / 0.72 | 47.8 |
+| `nestjs-node` | 20,000 | 1/3 at 24,000 | 1.52 / 4.79 | 84.1 | 0.45 / 0.62 | 43.6 |
+| `nestjx` | 8,000 | 2/3 at 12,000 | 0.35 / 0.54 | 69.2 | 0.35 / 0.54 | 53.3 |
 
-At 16,000 RPS on `nestjx`, latency remained sub-2 ms (`p95 0.65–0.69 ms`, `p99 1.46–1.69 ms`) with zero timeouts, but one repetition shed 1,201 of 479,990 requests (0.25%) with HTTP 503 under the default `maxConcurrentRequests: 128` cap, exceeding the 0.1% error SLO. These single-profile same-host runs exclude TLS and database I/O and do not imply broad infrastructure savings. See [infrastructure efficiency methodology](docs/infrastructure-efficiency.md), [historical closed-loop benchmarks](docs/benchmarks.md), and [Phase 7 raw analysis](docs/performance.md).
+All four adapters saturated uncensored with zero errors and zero timeouts across all 48 passing samples. At 12,000 RPS on `nestjx`, two repetitions passed with 0 errors and 0 timeouts, while one repetition shed 66 of 359,979 requests with HTTP 503 under the default `maxConcurrentRequests: 128` cap, failing the zero-error SLO. These single-profile same-host runs exclude TLS and database I/O and do not imply broad infrastructure savings. See [infrastructure efficiency methodology](docs/infrastructure-efficiency.md), [historical closed-loop benchmarks](docs/benchmarks.md), and [Phase 7 raw analysis](docs/performance.md).
 
 - [Architecture](docs/architecture.md) and [threading model](docs/threading-model.md)
 - [Migration guide](docs/migration.md) and [adapter API](packages/platform-rust/README.md)

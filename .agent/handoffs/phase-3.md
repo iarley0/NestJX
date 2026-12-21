@@ -28,8 +28,9 @@ STATUS: DONE
   right-censoring, `edge_load` 20/80 rate and concurrency split, and `cost-model.py`.
 - `benchmarks/results/cost-efficiency-20261221T221132226131Z.json`: reproducible 30 s,
   3-rep `edge-offload` run (`workingTreeDirty: false`, commit `0977772`).
-- `benchmarks/results/cost-efficiency-20261221T224943627031Z.json`: reproducible 30 s,
-  3-rep `json` run (`workingTreeDirty: false`, commit `9ea880d`).
+- `benchmarks/results/cost-efficiency-20261221T233652544110Z.json`: reproducible 30 s,
+  3-rep `json` run (`workingTreeDirty: false`, commit `e991d26`, `max_error_rate: 0.0`,
+  48/48 passing samples have 0 errors and 0 timeouts).
 - `README.md`, `docs/infrastructure-efficiency.md`, `docs/benchmarks.md`: updated strictly
   to measured numbers from the two JSON files, including the trivial `/json` caveat.
 - `.agent/handoffs/phase-3.md`: this handoff.
@@ -39,9 +40,10 @@ STATUS: DONE
 - Open-loop constant-arrival load (`oha 1.17.0` with `--latency-correction`) on the host
   against Docker `node:24-bookworm-slim` (`v24.24.0`) cgroup v2 containers (profile 2:
   `1 vCPU / 256 MiB`, verified via `cpu.max` and `memory.max`).
-- SLO per repetition: `p95 <= 50 ms`, `p99 <= 100 ms`, unexpected error rate `<= 0.1%`,
-  zero OOM kills, offered rate attained (`>= 99%`), and complete cgroup/event-loop/cache
-  telemetry. NestJX keeps its default `maxConcurrentRequests: 128` and `maxConnections: 1024`.
+- SLO per repetition: `p95 <= 50 ms`, `p99 <= 100 ms`, zero unexpected errors,
+  zero timeouts, zero OOM kills, offered rate attained (`>= 99%`), and complete
+  cgroup/event-loop/cache telemetry. NestJX keeps its default `maxConcurrentRequests: 128`
+  and `maxConnections: 1024`.
 - Total client connections default to `<= 512` (split 102/410 in `edge-offload`) so `oha`
   never pre-opens >1,024 idle keep-alive sockets against NestJX's default `maxConnections`.
 - `edge-offload` combines `public` and `private` latency percentiles conservatively via
@@ -69,20 +71,21 @@ Command:
 - Wire sizes: 25,122 B identity; 2,652 B (`nestjx`) / 2,699 B (others) gzip level 5;
   1,704 B Brotli level 5 across all four. Verified `cacheHitFraction: 0.200`.
 
-### Trivial `GET /json` caveat (`cost-efficiency-20261221T224943627031Z.json`)
+### Trivial `GET /json` caveat (`cost-efficiency-20261221T233652544110Z.json`, uncensored)
 
 Command:
 `bun run benchmark:cost-efficiency -- --profiles 2 --scenarios json --rates 4000 8000 12000 16000 20000 24000`
 
-- `nestjs-express`: max 12,000 RPS (0/3 at 16,000; p95/p99 6.84/27.08 ms, peak 92.5 MiB,
-  74.7 CPU s/1M).
-- `nestjs-fastify`: max 20,000 RPS (0/3 at 24,000; p95/p99 6.71/48.15 ms, peak 89.9 MiB;
-  at 12,000 RPS: 46.8 CPU s/1M).
-- `nestjs-node`: max 24,000 RPS (right-censored, 3/3 at 24,000; p95/p99 36.98/82.35 ms,
-  peak 85.5 MiB; at 12,000 RPS: 42.1 CPU s/1M).
-- `nestjx`: max 12,000 RPS (2/3 at 16,000; p95/p99 0.48/0.83 ms, peak 69.9 MiB, 50.1 CPU
-  s/1M). At 16,000 RPS, latency stayed <2 ms (0 timeouts) but rep 2 shed 1,201/479,990
-  requests (0.25%) with HTTP 503 under default `maxConcurrentRequests: 128`.
+- `nestjs-express`: max 12,000 RPS (0/3 at 16,000; p95/p99 6.36/26.10 ms, peak 81.2 MiB;
+  at 8,000 RPS: 76.6 CPU s/1M).
+- `nestjs-fastify`: max 20,000 RPS (0/3 at 24,000; p95/p99 8.74/41.61 ms, peak 90.3 MiB;
+  at 8,000 RPS: 47.8 CPU s/1M).
+- `nestjs-node`: max 20,000 RPS (1/3 at 24,000; p95/p99 1.52/4.79 ms, peak 84.1 MiB;
+  at 8,000 RPS: 43.6 CPU s/1M).
+- `nestjx`: max 8,000 RPS (2/3 at 12,000; p95/p99 0.35/0.54 ms, peak 69.2 MiB, 53.3 CPU
+  s/1M). At 12,000 RPS, rep 2 shed 66/359,979 requests with HTTP 503 under default
+  `maxConcurrentRequests: 128`.
+- All 48 passing samples have 0 errors and 0 timeouts.
 
 ## Verification commands and results
 
