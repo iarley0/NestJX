@@ -3,6 +3,9 @@ import { readFile } from 'node:fs/promises'
 import { validateHeaderName } from 'node:http'
 import { createRequire } from 'node:module'
 import type {
+  EdgeOptions as BindingEdgeOptions,
+  JwtOptions,
+  RateLimitOptions,
   Header,
   NativeRequest,
   Options as BindingOptions,
@@ -12,7 +15,7 @@ import type {
   StreamWriter,
 } from '../binding.js'
 
-export type { Header, LatencyBucket, Route, RunningServer, RuntimeMetrics } from '../binding.js'
+export type { EdgeRoute, RateLimitOptions, Header, LatencyBucket, Route, RunningServer, RuntimeMetrics } from '../binding.js'
 
 export type Pem = Buffer | string | { path: string }
 export interface RequestIdOptions {
@@ -28,7 +31,11 @@ export interface CompressionOptions {
   threshold?: number
   level?: number
 }
+export interface EdgeOptions extends BindingEdgeOptions {
+  jwt?: JwtOptions & { algorithm: 'HS256' | 'RS256' | 'EdDSA' }
+}
 export interface TransportOptions {
+  edge?: EdgeOptions
   tls?: { cert: Pem; key: Pem }
   http2?: boolean | { maxConcurrentStreams?: number }
   requestId?: boolean | RequestIdOptions
@@ -38,6 +45,7 @@ export interface Options
   extends TransportOptions,
     Omit<
       BindingOptions,
+      | 'edge'
       | 'tlsCert'
       | 'tlsKey'
       | 'maxConcurrentStreams'
@@ -101,7 +109,7 @@ function loadBinding(): typeof import('../binding.js') {
     const require = createRequire(import.meta.url)
     const local = `../nestjx.${target}.node`
     const binding = require(existsSync(new URL(local, import.meta.url)) ? local : `@nestjx/native-${target}`)
-    if (binding.BINDING_VERSION !== 4 || typeof binding.listen !== 'function') {
+    if (binding.BINDING_VERSION !== 5 || typeof binding.listen !== 'function') {
       throw new Error('Incompatible NestJX binding version')
     }
     return binding
@@ -273,8 +281,42 @@ function validateMetricsOption(metrics: boolean | MetricsOptions): boolean | Met
   return { ...metrics }
 }
 
+function checkKeys(value: object, keys: string[], name: string) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+    Object.keys(value).some(key => !keys.includes(key))) throw new TypeError(`Invalid ${name} options`)
+}
+
+function positive(value: number, name: string) {
+  if (!Number.isInteger(value) || value < 1 || value > 0xffffffff) throw new RangeError(`Invalid ${name}`)
+}
+
+function checkRateLimit(limit: RateLimitOptions) {
+  checkKeys(limit, ['capacity', 'refillPerSecond'], 'rateLimit')
+  positive(limit.capacity, 'rateLimit.capacity')
+  positive(limit.refillPerSecond, 'rateLimit.refillPerSecond')
+}
+
+function snapshotEdge(edge: EdgeOptions): EdgeOptions {
+  checkKeys(edge, ['jwt', 'cache', 'rateLimit'], 'edge')
+  const { jwt, cache, rateLimit } = edge
+  if (jwt !== undefined) {
+    checkKeys(jwt, ['algorithm', 'key', 'issuer', 'audience'], 'edge.jwt')
+    if (!['HS256', 'RS256', 'EdDSA'].includes(jwt.algorithm) ||
+      [jwt.key, jwt.issuer, jwt.audience].some(value => typeof value !== 'string' || !value.trim())) {
+      throw new TypeError('edge.jwt requires algorithm, key, issuer and audience')
+    }
+  }
+  if (cache !== undefined) {
+    checkKeys(cache, ['maxBytes'], 'edge.cache')
+    positive(cache.maxBytes, 'cache.maxBytes')
+  }
+  if (rateLimit !== undefined) checkRateLimit(rateLimit)
+  return structuredClone(edge)
+}
+
 export function transportOptions(options: TransportOptions): TransportOptions {
   const result: TransportOptions = {}
+  if (options.edge !== undefined) result.edge = snapshotEdge(options.edge)
   if ('tls' in options) {
     const { tls } = options
     if (!tls || typeof tls !== 'object' || Object.keys(tls).some((k) => !['cert', 'key'].includes(k))) {
@@ -320,8 +362,8 @@ async function pem(name: string, source: Pem) {
 }
 
 export function createServer(options: Options = {}) {
-  const { tls, http2, requestId, metrics } = transportOptions(options)
-  const { tls: _tls, http2: _http2, requestId: _requestId, metrics: _metrics, compression, ...limits } = options
+  const { tls, http2, requestId, metrics, edge } = transportOptions(options)
+  const { tls: _tls, http2: _http2, requestId: _requestId, metrics: _metrics, edge: _edge, compression, ...limits } = options
   for (const [key, value] of Object.entries(limits)) {
     if (key === 'dispatchUnmatched') {
       if (typeof value !== 'boolean') throw new TypeError('Invalid dispatchUnmatched')
@@ -349,7 +391,14 @@ export function createServer(options: Options = {}) {
   let handler: Handler | undefined
   return {
     registerRoute(route: Route) {
-      routes.push({ ...route, method: route.method.toUpperCase() })
+      if (route.edge !== undefined) {
+        checkKeys(route.edge, ['auth', 'rateLimit', 'cacheTtlMs'], 'route edge')
+        const { auth, rateLimit, cacheTtlMs } = route.edge
+        if (auth !== undefined && typeof auth !== 'boolean') throw new TypeError('Invalid route auth')
+        if (rateLimit !== undefined) checkRateLimit(rateLimit)
+        if (cacheTtlMs !== undefined) positive(cacheTtlMs, 'route cacheTtlMs')
+      }
+      routes.push({ ...structuredClone(route), method: route.method.toUpperCase() })
     },
     setHandler(callback: Handler) {
       handler = callback
@@ -364,6 +413,7 @@ export function createServer(options: Options = {}) {
       const callback = dispatch(handler, pending, activeStreams)
       handler = undefined
       const config: BindingOptions = { ...limits }
+      if (edge) config.edge = edge
       if (compression !== undefined && compression !== false) {
         const normalized = compression === true ? {} : compression
         if (!normalized || typeof normalized !== 'object' || Array.isArray(normalized)) {

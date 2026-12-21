@@ -21,15 +21,55 @@ use napi::{
 use napi_derive::napi;
 use nestjx_core::{
     CompressionConfig, CompressionEncoding, DispatchError, Limits, Metrics, Request,
-    RequestIdConfig, Response, ResponseBody, ResponseStream, ServerConfig, ServerResponse,
-    StreamCloseReason,
+    RequestIdConfig, Response, ResponseBody, ResponseStream, RouteMeta, ServerConfig,
+    ServerResponse, StreamCloseReason,
 };
+use nestjx_edge::{EdgePipeline, JwtAuthLayer, RateLimitLayer, ResponseCacheLayer};
 use nestjx_http::{Server, TlsConfig};
 use nestjx_router::Router;
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, mpsc, oneshot, watch};
 
 #[napi]
-pub const BINDING_VERSION: u32 = 4;
+pub const BINDING_VERSION: u32 = 5;
+
+#[napi(object)]
+#[expect(missing_debug_implementations, reason = "contains a verification key")]
+pub struct JwtOptions {
+    pub algorithm: String,
+    pub key: String,
+    pub issuer: String,
+    pub audience: String,
+}
+
+#[napi(object)]
+#[derive(Debug)]
+pub struct RateLimitOptions {
+    pub capacity: u32,
+    pub refill_per_second: u32,
+}
+
+#[napi(object)]
+#[derive(Debug)]
+pub struct CacheOptions {
+    pub max_bytes: u32,
+}
+
+#[napi(object)]
+#[derive(Default)]
+#[expect(missing_debug_implementations, reason = "contains JWT configuration")]
+pub struct EdgeOptions {
+    pub jwt: Option<JwtOptions>,
+    pub rate_limit: Option<RateLimitOptions>,
+    pub cache: Option<CacheOptions>,
+}
+
+#[napi(object)]
+#[derive(Debug, Default)]
+pub struct EdgeRoute {
+    pub auth: Option<bool>,
+    pub rate_limit: Option<RateLimitOptions>,
+    pub cache_ttl_ms: Option<u32>,
+}
 
 #[napi(object)]
 #[expect(
@@ -37,6 +77,7 @@ pub const BINDING_VERSION: u32 = 4;
     reason = "contains TLS private key material"
 )]
 pub struct Options {
+    pub edge: Option<EdgeOptions>,
     pub dispatch_unmatched: Option<bool>,
     pub max_connections: Option<u32>,
     pub max_concurrent_requests: Option<u32>,
@@ -63,6 +104,7 @@ pub struct Options {
 #[napi(object)]
 #[derive(Debug)]
 pub struct Route {
+    pub edge: Option<EdgeRoute>,
     pub method: String,
     pub path: String,
 }
@@ -470,6 +512,7 @@ pub struct LatencyBucket {
 #[napi(object)]
 #[derive(Debug)]
 pub struct RuntimeMetrics {
+    pub edge_short_circuits: Option<HashMap<String, i64>>,
     pub connections: i64,
     pub requests: i64,
     pub active: i64,
@@ -541,6 +584,12 @@ impl RunningServer {
         let failed = to_i64(m.failed.load(Relaxed));
         let (dur_count, dur_sum, dur_buckets) = m.latency_snapshot();
         RuntimeMetrics {
+            edge_short_circuits: (!m.edge_short_circuits.is_empty()).then(|| {
+                m.edge_short_circuits
+                    .iter()
+                    .map(|(name, counter)| (name.to_string(), to_i64(counter.load(Relaxed))))
+                    .collect()
+            }),
             connections,
             requests,
             active,
@@ -587,10 +636,63 @@ pub async fn listen(
     if options.dispatch_unmatched == Some(true) {
         router.dispatch_unmatched();
     }
-    for route in routes {
-        router
-            .register(route.method.parse().map_err(js_error)?, &route.path)
+    let edge = options.edge.unwrap_or_default();
+    let mut rate = RateLimitLayer::default();
+    if let Some(limit) = edge.rate_limit {
+        rate.register(None, limit.capacity, limit.refill_per_second)
             .map_err(js_error)?;
+    }
+    for route in routes {
+        let method: http::Method = route.method.parse().map_err(js_error)?;
+        let policy = route.edge.unwrap_or_default();
+        if policy.auth == Some(true) && edge.jwt.is_none() {
+            return Err(js_error("Protected route requires edge.jwt"));
+        }
+        if policy.cache_ttl_ms.is_some() && (edge.cache.is_none() || policy.cache_ttl_ms == Some(0))
+        {
+            return Err(js_error(
+                "Route caching requires edge.cache and a positive cacheTtlMs",
+            ));
+        }
+        let meta = RouteMeta {
+            auth: policy.auth,
+            rate_limit: policy.rate_limit.as_ref().map(|_| true),
+            cache_ttl_ms: policy.cache_ttl_ms.map(u64::from),
+            ..RouteMeta::default()
+        };
+        router
+            .register_with_meta(method.clone(), &route.path, meta)
+            .map_err(js_error)?;
+        if let Some(limit) = policy.rate_limit {
+            rate.register(
+                Some((method, route.path)),
+                limit.capacity,
+                limit.refill_per_second,
+            )
+            .map_err(js_error)?;
+        }
+    }
+    let mut pipeline = EdgePipeline::default();
+    if !rate.is_empty() {
+        pipeline.push("rate_limit", rate);
+    }
+    if let Some(jwt) = edge.jwt {
+        pipeline.push(
+            "jwt",
+            JwtAuthLayer::new(
+                &jwt.algorithm,
+                jwt.key.as_bytes(),
+                &jwt.issuer,
+                &jwt.audience,
+            )
+            .map_err(js_error)?,
+        );
+    }
+    if let Some(cache) = edge.cache {
+        pipeline.push(
+            "cache",
+            ResponseCacheLayer::new(cache.max_bytes as usize).map_err(js_error)?,
+        );
     }
     let mut limits = Limits::default();
     if let Some(value) = options.max_connections {
@@ -678,7 +780,7 @@ pub async fn listen(
         stream_seq: AtomicU64::new(0),
         stream_channel_capacity: limits.stream_channel_capacity,
     });
-    let server = Server::bind_with_config(address, config, tls, router, move |req| {
+    let server = Server::bind_with_pipeline(address, config, tls, router, pipeline, move |req| {
         dispatch(
             handler.clone(),
             capacity.clone(),

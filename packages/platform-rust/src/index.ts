@@ -3,7 +3,7 @@ import { Server as TlsServer } from 'node:tls'
 import type { AddressInfo } from 'node:net'
 import { readFileSync, readdirSync } from 'node:fs'
 import { extname, join, relative, resolve, sep } from 'node:path'
-import { type CorsOptions, type NestApplicationOptions, RequestMethod } from '@nestjs/common'
+import { type CorsOptions, type NestApplicationOptions, RequestMethod, SetMetadata } from '@nestjs/common'
 import { type RequestHandler, SSE_METADATA } from '@nestjs/common/internal'
 import { AbstractHttpAdapter } from '@nestjs/core'
 import { LegacyRouteConverter } from '@nestjs/core/internal'
@@ -12,6 +12,8 @@ import { pathToRegexp } from 'path-to-regexp'
 import {
   createServer,
   transportOptions,
+  type EdgeOptions,
+  type EdgeRoute,
   type MetricsOptions,
   type CompressionOptions,
   type Request,
@@ -33,6 +35,8 @@ import {
 
 export {
   formatPrometheusMetrics,
+  type EdgeOptions,
+  type EdgeRoute,
   type MetricsOptions,
   type CompressionOptions,
   type PrometheusOptions,
@@ -43,6 +47,11 @@ export {
   RustResponse,
   type RuntimeMetrics,
 }
+
+const EDGE_METADATA = Symbol('nestjx:edge')
+
+/** Apply to a route method. Only enable caching for public, representation-invariant responses. */
+export const Edge = (policy: EdgeRoute): MethodDecorator => SetMetadata(EDGE_METADATA, policy)
 
 export interface RustAdapterOptions extends TransportOptions {
   maxConnections?: number
@@ -125,7 +134,7 @@ export class RustAdapter extends AbstractHttpAdapter<
     }
     this.limits = { ...limits, ...transportOptions(limits) }
     for (const [name, value] of Object.entries(this.limits)) {
-       if (name === 'tls' || name === 'http2' || name === 'requestId' || name === 'metrics' || name === 'compression') continue
+       if (name === 'edge' || name === 'tls' || name === 'http2' || name === 'requestId' || name === 'metrics' || name === 'compression') continue
        if (name === 'multipart') {
          const multipart = value as MultipartOptions
          if (!multipart || typeof multipart !== 'object' || Array.isArray(multipart) ||
@@ -225,10 +234,12 @@ export class RustAdapter extends AbstractHttpAdapter<
     })
     const headPaths = new Set(Array.from(this.routes.get('HEAD')?.keys() ?? [], routeShape))
     for (const [method, routes] of this.routes) {
-      for (const path of routes.keys()) {
-        server.registerRoute({ method, path })
+      for (const [path, handler] of routes) {
+        const edge: EdgeRoute | undefined = Reflect.getMetadata(EDGE_METADATA, handler)
+        const route = edge === undefined ? { path } : { path, edge }
+        server.registerRoute({ method, ...route })
         if (method === 'GET' && !headPaths.has(routeShape(path))) {
-          server.registerRoute({ method: 'HEAD', path })
+          server.registerRoute({ method: 'HEAD', ...route })
         }
       }
     }

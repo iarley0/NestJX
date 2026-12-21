@@ -6,6 +6,7 @@ import type { ActiveStreamWriter, Header, Request, Response, ResponseControl, Ru
 
 export class RustRequest {
   readonly id: string
+  readonly authClaims?: Readonly<Record<string, unknown>>
   readonly httpVersionMajor: number
   readonly method: string
   readonly path: string
@@ -41,6 +42,8 @@ export class RustRequest {
       const separator = name === 'cookie' ? '; ' : ', '
       this.headers[name] = previous === undefined ? value : `${Array.isArray(previous) ? previous.join(separator) : previous}${separator}${value}`
     }
+    const claims = this.headers['x-nestjx-auth-claims']
+    if (claims) this.authClaims = JSON.parse(Buffer.from(claims, 'base64url').toString('utf8'))
   }
 
   parse(request: Request, rawBody: boolean | undefined) {
@@ -892,6 +895,13 @@ export function formatPrometheusMetrics(
     `# TYPE ${prefix}stream_disconnects_total counter`,
     `${prefix}stream_disconnects_total ${metrics.totalStreamDisconnects}`,
   ]
+  if (metrics.edgeShortCircuits) {
+    const name = `${options.prefix ?? 'nestjx_'}edge_short_circuit_total`
+    lines.push(`# TYPE ${name} counter`)
+    for (const [layer, count] of Object.entries(metrics.edgeShortCircuits)) {
+      lines.push(`${name}{layer=${JSON.stringify(layer)}} ${count}`)
+    }
+  }
   if (metrics.requestDurationBuckets.length > 0) {
     lines.push(
       `# HELP ${prefix}request_duration_seconds HTTP request processing latency in seconds`,

@@ -13,6 +13,7 @@ bytes.workspace = true
 napi = { version = "3.17.0", features = ["napi8", "tokio_rt"] }
 napi-derive = "3.8.0"
 nestjx-core.workspace = true
+nestjx-edge.workspace = true
 nestjx-http.workspace = true
 nestjx-router.workspace = true
 tokio.workspace = true
