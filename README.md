@@ -153,7 +153,7 @@ Raw data: [cost-efficiency-20261222T190955654153Z.json](benchmarks/results/cost-
 | `nestjs-express` | none | 1/2 at 4,000 | — | — | — |
 | `nestjs-fastify` | 8,000 | 0/2 at 12,000 | 6.12 / 17.95 | 90.6 | 99.5 |
 | `nestjx` | none | 0/2 at 4,000 | — | — | — |
-| `nestjx-native` | 20,000+ | uncensored | 0.51 / 0.70 | 16.6 | 13.4 |
+| `nestjx-native` | 20,000+ | right-censored (ladder cap) | 0.51 / 0.70 | 16.6 | 13.4 |
 
 #### `compression` gzip level 5 (10 s × 2 reps)
 
@@ -164,7 +164,7 @@ Raw data: [cost-efficiency-20261222T191933190368Z.json](benchmarks/results/cost-
 | `nestjs-express` | 400 | 1/2 at 800 | 0.85 / 1.30 | 80.5 | 979.6 |
 | `nestjs-fastify` | 1,200 | 0/2 at 1,600 | 0.78 / 2.33 | 86.8 | 587.0 |
 | `nestjx` | 2,000 | 1/2 at 2,400 | 2.93 / 13.74 | 90.1 | 475.1 |
-| `nestjx-native` | 2,400+ | uncensored | 1.01 / 1.24 | 18.2 | 234.6 |
+| `nestjx-native` | 2,400+ | right-censored (ladder cap) | 1.01 / 1.24 | 18.2 | 234.6 |
 
 #### `edge-offload` gzip + br level 5 (10 s × 2 reps)
 
@@ -175,7 +175,7 @@ Raw data: [cost-efficiency-20261222T193618933590Z.json](benchmarks/results/cost-
 | `nestjs-express` | 800 | 1.14 / 2.10 | 81.1 | 949.9 | 800 | 1.06 / 1.78 | 97.4 | 1,023.6 |
 | `nestjs-fastify` | 1,600 | 31.16 / 43.41 | 101.8 | 552.8 | 1,200 | 16.19 / 26.81 | 93.5 | 767.5 |
 | `nestjx` | 1,600 | 9.23 / 22.34 | 71.9 | 592.3 | 400 | 2.08 / 3.50 | 70.2 | 1,096.5 |
-| `nestjx-native` | 1,200 | 2.15 / 3.72 | 18.3 | 475.4 | 2,400+ | 1.47 / 1.86 | 19.7 | 358.0 |
+| `nestjx-native` | 1,200 | 2.15 / 3.72 | 18.3 | 475.4 | 2,400+ (right-censored) | 1.47 / 1.86 | 19.7 | 358.0 |
 
 - [Architecture](docs/architecture.md) and [threading model](docs/threading-model.md)
 - [Migration guide](docs/migration.md) and [adapter API](packages/platform-rust/README.md)
