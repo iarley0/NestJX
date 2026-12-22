@@ -1,0 +1,3953 @@
+{
+  "schemaVersion": 1,
+  "metadata": {
+    "sourceCommit": "cf0fa2d030ce3fb71d5e415a5bd60e9ebb0eb729",
+    "workingTreeDirty": true,
+    "sourceFileHashes": {
+      "package.json": "89434bb5b6a39b305a2a539e51daaa779ae9515866b193ae6eca7f2b8abdd98d",
+      "benchmarks/cost-efficiency/server.mts": "34aa7a54b6f559cf0b033378e371dfcf9234d0ec186c6aef9f78e9505ec6e323",
+      "benchmarks/cost-efficiency/run.py": "9a77972a6a523b93f90ba20093c5579ec8fc0ef061990f28703fc2d0936c3aa5",
+      "benchmarks/cost-efficiency/cost-model.py": "856676ed42af0eec997c9621b6af3beb44b92eee0280ce11344b8048ed7dc74f",
+      "benchmarks/cost-efficiency/native/Cargo.toml": "e5b9ce969246a7fa87d8432decb3c6f63133fb3994da1c8ba2b591d47c311d55",
+      "benchmarks/cost-efficiency/native/src/lib.rs": "cf32ec5e538b71e277a1e9d34a9f900d9fbb289133e69c6f699bc909d0fbece2",
+      "benchmarks/cost-efficiency/native/src/main.rs": "c2c378aeb45a20353f77c4529134cf0be8778612fc5bbf515ae23a627fe28a9b"
+    },
+    "binaryHashes": {
+      "packages/native/nestjx.linux-x64-gnu.node": "88418c389d531737e862d3b5526c7211587c2f47fd0207940b9f495dd83a2d0c",
+      "benchmarks/dist/cost-efficiency/server.mjs": "82e69d226bbae430cd317f8baa55001a6602bde4bf1391727052b7cae1bd9857",
+      "target/release/nestjx-bench-native": "cb733588625685ffea62120cc66f55cac05fbc22d4dfe7b0f912d59ab2a32c04"
+    },
+    "nativeBenchBinary": "target/release/nestjx-bench-native",
+    "runtime": "v24.22.3",
+    "nodeBinarySha256": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01",
+    "applicationRuntime": "v24.24.0",
+    "nodeEnvironment": "production",
+    "bun": "1.5.0",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "frameworkVersions": {
+      "@nestjs/common": "12.7.2",
+      "@nestjs/core": "12.7.2",
+      "@nestjs/platform-express": "12.7.2",
+      "@nestjs/platform-fastify": "12.7.2",
+      "@nestjs/platform-node": "12.7.2",
+      "nestjx": "0.6.0",
+      "compression": "1.8.2",
+      "@fastify/compress": "9.4.2",
+      "class-validator": "0.15.1",
+      "pg": "8.16.3"
+    },
+    "lockfileHashes": {
+      "bun.lock": "973a97276dc2ab38e6e0a01ceb60d44394d8032ea5c476de9121913cdb1940d7",
+      "Cargo.lock": "ab72bc411154c2ed516e098098532c7f0c2aeafb1e89c01ceba78e6185a63558"
+    },
+    "nativeBinary": "packages/native/nestjx.linux-x64-gnu.node",
+    "hardware": {
+      "platform": "Linux-7.3.6-17-omarchy-x86_64-with-glibc2.44",
+      "machine": "x86_64",
+      "cpu": "AMD Ryzen 7 5700G with Radeon Graphics",
+      "logicalCpuCount": 16,
+      "memoryBytes": 31302676480
+    },
+    "postgresRuntime": null,
+    "postgresVersion": null,
+    "postgresImageId": null,
+    "docker": "29.10.1",
+    "dockerImageId": "sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8",
+    "loadGeneratorBinarySha256": "cf622cad11d9e781ad0968dd97a43a4ab18c8399e5801e962147b37522891e79",
+    "startedAt": "2026-12-22T19:04:35.865485+00:00",
+    "slo": {
+      "p95Ms": 50,
+      "p99Ms": 100,
+      "maxUnexpectedErrorRate": 0.0
+    }
+  },
+  "settings": {
+    "adapters": [
+      "nestjs-express",
+      "nestjs-fastify",
+      "nestjx",
+      "nestjx-native"
+    ],
+    "profiles": [
+      2
+    ],
+    "scenarios": [
+      "validate"
+    ],
+    "rates": [
+      4000,
+      8000,
+      12000,
+      16000,
+      20000
+    ],
+    "duration": 10,
+    "timeout": 2,
+    "loadgen_max_concurrency": 512,
+    "warmup": 3,
+    "repetitions": 2,
+    "max_error_rate": 0.0,
+    "slo_p95": 50,
+    "slo_p99": 100,
+    "compression_levels": [
+      1,
+      5,
+      9
+    ],
+    "encodings": null,
+    "monthly_requests": null,
+    "cpu_usd_per_vcpu_hour": null,
+    "memory_usd_per_gib_hour": null,
+    "egress_gb_per_million": null,
+    "egress_usd_per_gb": null,
+    "fixed_instance_usd_per_hour": null,
+    "instance_vcpu": null,
+    "instance_memory_mib": null,
+    "cpuset_cpus": null,
+    "node_image": "node:24-bookworm-slim",
+    "database_url": null,
+    "skip_build": true,
+    "compression_level": 1,
+    "oha_version": "oha 1.17.0"
+  },
+  "records": [
+    {
+      "adapter": "nestjs-express",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 4000,
+      "actualOfferedRps": 3999.8,
+      "offeredRateAttained": true,
+      "successfulRps": 3999.8,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 39998,
+      "successfulRequests": 39998,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 39998
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.561417,
+      "p95Ms": 15.848952999999998,
+      "p99Ms": 74.84779599999999,
+      "cpuUserSeconds": 6.429067,
+      "cpuSystemSeconds": 0.753638,
+      "cpuSecondsPerMillion": 179.57660383019152,
+      "cpuThrottling": {
+        "usage_usec": 7182706,
+        "user_usec": 6429067,
+        "system_usec": 753638,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 104,
+        "nr_throttled": 17,
+        "throttled_usec": 793375,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 141475840,
+      "pssBytes": 141946880,
+      "memoryCurrentBytes": 83959808,
+      "memoryPeakBytes": 89559040,
+      "idleMemoryBytes": 81715200,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "eventLoopP50Ms": 20.070399,
+        "eventLoopP99Ms": 45.514751
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 1,
+      "elapsedSeconds": 10.01562528300019,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003385385,
+          "slowest": 0.204395301,
+          "fastest": 0.00011943,
+          "average": 0.0035840503176909197,
+          "requestsPerSec": 3998.4463719629052,
+          "totalData": 1199940,
+          "sizePerRequest": 30,
+          "sizePerSec": 119953.39115888716
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 3998.4463719629052,
+          "latency_ms": {
+            "min": 0.119,
+            "mean": 3.584,
+            "p50": 0.561,
+            "p95": 15.849,
+            "p99": 74.848,
+            "max": 204.395
+          }
+        },
+        "responseTimeHistogram": {
+          "0.00011943": 1,
+          "0.0205470171": 38268,
+          "0.040974604199999994": 637,
+          "0.06140219129999999": 465,
+          "0.0818297784": 357,
+          "0.1022573655": 161,
+          "0.1226849526": 4,
+          "0.14311253969999999": 12,
+          "0.1635401268": 1,
+          "0.1839677139": 6,
+          "0.204395301": 86
+        },
+        "latencyPercentiles": {
+          "p10": 0.000246249,
+          "p25": 0.000381738,
+          "p50": 0.000561417,
+          "p75": 0.000888606,
+          "p90": 0.002549729,
+          "p95": 0.015848953,
+          "p99": 0.074847796,
+          "p99.9": 0.195365419,
+          "p99.99": 0.203605364
+        },
+        "firstByteHistogram": {
+          "0.00011612": 1,
+          "0.0205411991": 38268,
+          "0.0409662782": 637,
+          "0.0613913573": 466,
+          "0.0818164364": 357,
+          "0.10224151549999999": 160,
+          "0.1226665946": 4,
+          "0.1430916737": 12,
+          "0.1635167528": 1,
+          "0.1839418319": 6,
+          "0.20436691099999998": 86
+        },
+        "firstBytePercentiles": {
+          "p10": 0.000237499,
+          "p25": 0.000367628,
+          "p50": 0.000543748,
+          "p75": 0.000861156,
+          "p90": 0.00248326,
+          "p95": 0.015830373,
+          "p99": 0.074844276,
+          "p99.9": 0.195347429,
+          "p99.99": 0.203571935
+        },
+        "rps": {
+          "mean": 4096.493440551895,
+          "stddev": 836.0801573032625,
+          "max": 9499.87887653113,
+          "min": 13.506030625005469,
+          "percentiles": {
+            "p10": 3633.5525879525694,
+            "p25": 3833.5868208548545,
+            "p50": 4019.27725758291,
+            "p75": 4204.941647423689,
+            "p90": 4536.477499071527,
+            "p95": 5775.029316766494,
+            "p99": 7203.877126669566,
+            "p99.9": 7991.6821762621175,
+            "p99.99": 9499.87887653113
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 9.453383789062503e-05,
+            "fastest": 4.0579e-05,
+            "slowest": 0.000386179
+          },
+          "DNSLookup": {
+            "average": 5.844056640625007e-06,
+            "fastest": 1.49e-06,
+            "slowest": 3.594e-05
+          },
+          "firstByte": {
+            "average": 0.0035644174487974123,
+            "fastest": 0.00011612,
+            "slowest": 0.204366911
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 39998
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjs-express",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 4000,
+      "actualOfferedRps": 3999.7,
+      "offeredRateAttained": true,
+      "successfulRps": 3999.7,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 39997,
+      "successfulRequests": 39997,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 39997
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.659417,
+      "p95Ms": 62.864641999999996,
+      "p99Ms": 152.848088,
+      "cpuUserSeconds": 6.933403,
+      "cpuSystemSeconds": 0.804493,
+      "cpuSecondsPerMillion": 193.46190964322324,
+      "cpuThrottling": {
+        "usage_usec": 7737897,
+        "user_usec": 6933403,
+        "system_usec": 804493,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 107,
+        "nr_throttled": 22,
+        "throttled_usec": 1163338,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 149172224,
+      "pssBytes": 149686272,
+      "memoryCurrentBytes": 91426816,
+      "memoryPeakBytes": 96817152,
+      "idleMemoryBytes": 91373568,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": false,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "eventLoopP50Ms": 20.086783,
+        "eventLoopP99Ms": 80.347135
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 2,
+      "elapsedSeconds": 10.019587168999806,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003692447,
+          "slowest": 0.361042701,
+          "fastest": 0.000123599,
+          "average": 0.009385435442058148,
+          "requestsPerSec": 3998.223677097817,
+          "totalData": 1199910,
+          "sizePerRequest": 30,
+          "sizePerSec": 119946.7103129345
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 3998.223677097817,
+          "latency_ms": {
+            "min": 0.124,
+            "mean": 9.385,
+            "p50": 0.659,
+            "p95": 62.865,
+            "p99": 152.848,
+            "max": 361.043
+          }
+        },
+        "responseTimeHistogram": {
+          "0.000123599": 1,
+          "0.03621550920000001": 36393,
+          "0.07230741940000002": 2208,
+          "0.10839932960000002": 642,
+          "0.14449123980000003": 224,
+          "0.18058315000000005": 397,
+          "0.21667506020000005": 1,
+          "0.2527669704": 1,
+          "0.28885888060000003": 2,
+          "0.32495079080000006": 50,
+          "0.3610427010000001": 78
+        },
+        "latencyPercentiles": {
+          "p10": 0.000277289,
+          "p25": 0.000438248,
+          "p50": 0.000659417,
+          "p75": 0.001185345,
+          "p90": 0.02794983,
+          "p95": 0.062864642,
+          "p99": 0.152848088,
+          "p99.9": 0.352246309,
+          "p99.99": 0.360774452
+        },
+        "firstByteHistogram": {
+          "0.000119559": 1,
+          "0.036206508299999995": 36395,
+          "0.0722934576": 2206,
+          "0.10838040689999999": 644,
+          "0.14446735619999998": 222,
+          "0.18055430549999998": 397,
+          "0.21664125479999996": 1,
+          "0.25272820409999996": 1,
+          "0.28881515339999997": 2,
+          "0.3249021027": 50,
+          "0.360989052": 78
+        },
+        "firstBytePercentiles": {
+          "p10": 0.000267529,
+          "p25": 0.000425268,
+          "p50": 0.000640067,
+          "p75": 0.001154275,
+          "p90": 0.027914321,
+          "p95": 0.062828243,
+          "p99": 0.152842128,
+          "p99.9": 0.352161159,
+          "p99.99": 0.360745813
+        },
+        "rps": {
+          "mean": 4134.237278813541,
+          "stddev": 905.3493429078538,
+          "max": 7565.611250447001,
+          "min": 12.895345668702918,
+          "percentiles": {
+            "p10": 3634.0041031943006,
+            "p25": 3829.50711824759,
+            "p50": 4034.23125907948,
+            "p75": 4254.531607979178,
+            "p90": 5058.59880859885,
+            "p95": 6069.140252672475,
+            "p99": 6931.895035437035,
+            "p99.9": 7534.55784438677,
+            "p99.99": 7565.611250447001
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 0.00015476140429687498,
+            "fastest": 4.075e-05,
+            "slowest": 0.001479474
+          },
+          "DNSLookup": {
+            "average": 7.876234375000004e-06,
+            "fastest": 1.39e-06,
+            "slowest": 0.000113939
+          },
+          "firstByte": {
+            "average": 0.009364623595844671,
+            "fastest": 0.000119559,
+            "slowest": 0.360989052
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 39997
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjs-express",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "maximumSustainableOfferedRps": 0,
+      "maximumSustainableSuccessfulRps": 0,
+      "capacitySearchCensored": false,
+      "slo": {
+        "p95Ms": 50,
+        "p99Ms": 100,
+        "maxUnexpectedErrorRate": 0.0
+      },
+      "method": "highest tested passing constant-arrival rate"
+    },
+    {
+      "adapter": "nestjs-fastify",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 4000,
+      "actualOfferedRps": 4000.0,
+      "offeredRateAttained": true,
+      "successfulRps": 4000.0,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 40000,
+      "successfulRequests": 40000,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 40000
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.462338,
+      "p95Ms": 1.754643,
+      "p99Ms": 44.191079,
+      "cpuUserSeconds": 5.210087,
+      "cpuSystemSeconds": 0.771745,
+      "cpuSecondsPerMillion": 149.5458,
+      "cpuThrottling": {
+        "usage_usec": 5981831,
+        "user_usec": 5210087,
+        "system_usec": 771745,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 104,
+        "nr_throttled": 7,
+        "throttled_usec": 225786,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 145108992,
+      "pssBytes": 145874944,
+      "memoryCurrentBytes": 88154112,
+      "memoryPeakBytes": 93638656,
+      "idleMemoryBytes": 89063424,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "eventLoopP50Ms": 20.021247,
+        "eventLoopP99Ms": 24.494079
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 1,
+      "elapsedSeconds": 10.020337084999937,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.004831012,
+          "slowest": 0.071977148,
+          "fastest": 9.0359e-05,
+          "average": 0.0014956696636750136,
+          "requestsPerSec": 3998.0685282962977,
+          "totalData": 1200000,
+          "sizePerRequest": 30,
+          "sizePerSec": 119942.05584888894
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 3998.0685282962977,
+          "latency_ms": {
+            "min": 0.09,
+            "mean": 1.496,
+            "p50": 0.462,
+            "p95": 1.755,
+            "p99": 44.191,
+            "max": 71.977
+          }
+        },
+        "responseTimeHistogram": {
+          "0.000090359": 1,
+          "0.0072790379": 39005,
+          "0.0144677168": 158,
+          "0.0216563957": 107,
+          "0.028845074600000003": 70,
+          "0.0360337535": 126,
+          "0.0432224324": 118,
+          "0.0504111113": 121,
+          "0.0575997902": 129,
+          "0.0647884691": 107,
+          "0.071977148": 58
+        },
+        "latencyPercentiles": {
+          "p10": 0.000198289,
+          "p25": 0.000309869,
+          "p50": 0.000462338,
+          "p75": 0.000686557,
+          "p90": 0.001070146,
+          "p95": 0.001754643,
+          "p99": 0.044191079,
+          "p99.9": 0.06676724,
+          "p99.99": 0.07141979
+        },
+        "firstByteHistogram": {
+          "0.000087799": 1,
+          "0.0072743309": 39009,
+          "0.014460862799999998": 154,
+          "0.021647394699999996": 107,
+          "0.028833926599999997": 70,
+          "0.0360204585": 126,
+          "0.04320699039999999": 119,
+          "0.05039352229999999": 120,
+          "0.057580054199999994": 129,
+          "0.0647665861": 107,
+          "0.071953118": 58
+        },
+        "firstBytePercentiles": {
+          "p10": 0.000189619,
+          "p25": 0.000296379,
+          "p50": 0.000444048,
+          "p75": 0.000660717,
+          "p90": 0.001033925,
+          "p95": 0.001709412,
+          "p99": 0.044140609,
+          "p99.9": 0.066747451,
+          "p99.99": 0.07140907
+        },
+        "rps": {
+          "mean": 4049.933503148874,
+          "stddev": 641.6892635624228,
+          "max": 9815.31225139185,
+          "min": 15.81507596154948,
+          "percentiles": {
+            "p10": 3705.971431767937,
+            "p25": 3828.303798473302,
+            "p50": 4014.2297238684487,
+            "p75": 4138.226035356385,
+            "p90": 4377.403573375559,
+            "p95": 4549.387993580164,
+            "p99": 6861.41100073882,
+            "p99.9": 9629.51832547492,
+            "p99.99": 9815.31225139185
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 9.793918945312495e-05,
+            "fastest": 3.593e-05,
+            "slowest": 0.000600227
+          },
+          "DNSLookup": {
+            "average": 6.315384765624999e-06,
+            "fastest": 1.7e-06,
+            "slowest": 0.000126569
+          },
+          "firstByte": {
+            "average": 0.0014750801010999894,
+            "fastest": 8.7799e-05,
+            "slowest": 0.071953118
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 40000
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjs-fastify",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 4000,
+      "actualOfferedRps": 3999.7,
+      "offeredRateAttained": true,
+      "successfulRps": 3999.7,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 39997,
+      "successfulRequests": 39997,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 39997
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.32018800000000003,
+      "p95Ms": 0.881156,
+      "p99Ms": 16.907476000000003,
+      "cpuUserSeconds": 4.117288,
+      "cpuSystemSeconds": 0.702517,
+      "cpuSecondsPerMillion": 120.50416281221094,
+      "cpuThrottling": {
+        "usage_usec": 4819806,
+        "user_usec": 4117288,
+        "system_usec": 702517,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 104,
+        "nr_throttled": 3,
+        "throttled_usec": 201887,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 146489344,
+      "pssBytes": 146989056,
+      "memoryCurrentBytes": 88481792,
+      "memoryPeakBytes": 94175232,
+      "idleMemoryBytes": 88047616,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "eventLoopP50Ms": 20.054015,
+        "eventLoopP99Ms": 21.168127
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 2,
+      "elapsedSeconds": 10.017443022999942,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.004286451,
+          "slowest": 0.054094423,
+          "fastest": 9.0799e-05,
+          "average": 0.0007444831114083573,
+          "requestsPerSec": 3997.986282770023,
+          "totalData": 1199910,
+          "sizePerRequest": 30,
+          "sizePerSec": 119939.5884831007
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 3997.986282770023,
+          "latency_ms": {
+            "min": 0.091,
+            "mean": 0.744,
+            "p50": 0.32,
+            "p95": 0.881,
+            "p99": 16.907,
+            "max": 54.094
+          }
+        },
+        "responseTimeHistogram": {
+          "0.000090799": 1,
+          "0.0054911614": 39357,
+          "0.0108915238": 142,
+          "0.016291886199999998": 87,
+          "0.0216922486": 86,
+          "0.027092611": 90,
+          "0.0324929734": 89,
+          "0.037893335800000004": 31,
+          "0.0432936982": 36,
+          "0.0486940606": 40,
+          "0.054094423": 38
+        },
+        "latencyPercentiles": {
+          "p10": 0.000141139,
+          "p25": 0.000217309,
+          "p50": 0.000320188,
+          "p75": 0.000463887,
+          "p90": 0.000660197,
+          "p95": 0.000881156,
+          "p99": 0.016907476,
+          "p99.9": 0.048572517,
+          "p99.99": 0.053806374
+        },
+        "firstByteHistogram": {
+          "0.00008639": 1,
+          "0.0054855813": 39357,
+          "0.0108847726": 143,
+          "0.016283963899999997": 86,
+          "0.0216831552": 86,
+          "0.0270823465": 90,
+          "0.032481537799999995": 89,
+          "0.037880729099999996": 31,
+          "0.0432799204": 36,
+          "0.0486791117": 40,
+          "0.054078303": 38
+        },
+        "firstBytePercentiles": {
+          "p10": 0.000135909,
+          "p25": 0.000209199,
+          "p50": 0.000305079,
+          "p75": 0.000446158,
+          "p90": 0.000636357,
+          "p95": 0.000852116,
+          "p99": 0.016879966,
+          "p99.9": 0.048537277,
+          "p99.99": 0.053803094
+        },
+        "rps": {
+          "mean": 4028.3793247399954,
+          "stddev": 503.6506878356199,
+          "max": 9919.326816369074,
+          "min": 18.39324282288309,
+          "percentiles": {
+            "p10": 3783.2301597428336,
+            "p25": 3871.984033658653,
+            "p50": 4007.491604805926,
+            "p75": 4128.195685166429,
+            "p90": 4252.257695725867,
+            "p95": 4352.600360640803,
+            "p99": 5235.00669022723,
+            "p99.9": 9642.643627176747,
+            "p99.99": 9919.326816369074
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 8.84423749999999e-05,
+            "fastest": 4.084e-05,
+            "slowest": 0.001067555
+          },
+          "DNSLookup": {
+            "average": 6.6861855468750015e-06,
+            "fastest": 1.63e-06,
+            "slowest": 0.000983836
+          },
+          "firstByte": {
+            "average": 0.0007298564000300032,
+            "fastest": 8.639e-05,
+            "slowest": 0.054078303
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 39997
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjs-fastify",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 8000,
+      "actualOfferedRps": 7999.5,
+      "offeredRateAttained": true,
+      "successfulRps": 7999.5,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 79995,
+      "successfulRequests": 79995,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 79995
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.604127,
+      "p95Ms": 2.791917,
+      "p99Ms": 14.158967,
+      "cpuUserSeconds": 6.703054,
+      "cpuSystemSeconds": 1.1333,
+      "cpuSecondsPerMillion": 97.9605475342209,
+      "cpuThrottling": {
+        "usage_usec": 7836353,
+        "user_usec": 6703054,
+        "system_usec": 1133300,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 104,
+        "nr_throttled": 20,
+        "throttled_usec": 167849,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 144678912,
+      "pssBytes": 144711680,
+      "memoryCurrentBytes": 87031808,
+      "memoryPeakBytes": 92733440,
+      "idleMemoryBytes": 87887872,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "eventLoopP50Ms": 20.070399,
+        "eventLoopP99Ms": 25.919487
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 1,
+      "elapsedSeconds": 10.02164074600023,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003073499,
+          "slowest": 0.136205435,
+          "fastest": 8.983e-05,
+          "average": 0.0012009463719357578,
+          "requestsPerSec": 7997.042109907225,
+          "totalData": 2399850,
+          "sizePerRequest": 30,
+          "sizePerSec": 239911.26329721673
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 7997.042109907225,
+          "latency_ms": {
+            "min": 0.09,
+            "mean": 1.201,
+            "p50": 0.604,
+            "p95": 2.792,
+            "p99": 14.159,
+            "max": 136.205
+          }
+        },
+        "responseTimeHistogram": {
+          "0.00008983": 1,
+          "0.0137013905": 79137,
+          "0.027312951": 698,
+          "0.040924511499999996": 6,
+          "0.054536072": 14,
+          "0.0681476325": 32,
+          "0.081759193": 35,
+          "0.0953707535": 34,
+          "0.108982314": 12,
+          "0.12259387449999999": 4,
+          "0.136205435": 22
+        },
+        "latencyPercentiles": {
+          "p10": 0.000237819,
+          "p25": 0.000398588,
+          "p50": 0.000604127,
+          "p75": 0.000893036,
+          "p90": 0.001336924,
+          "p95": 0.002791917,
+          "p99": 0.014158967,
+          "p99.9": 0.078380312,
+          "p99.99": 0.133116208
+        },
+        "firstByteHistogram": {
+          "0.000086959": 1,
+          "0.0136878666": 79137,
+          "0.0272887742": 698,
+          "0.040889681799999994": 6,
+          "0.0544905894": 14,
+          "0.068091497": 32,
+          "0.08169240459999999": 35,
+          "0.0952933122": 34,
+          "0.1088942198": 12,
+          "0.1224951274": 4,
+          "0.136096035": 22
+        },
+        "firstBytePercentiles": {
+          "p10": 0.000227819,
+          "p25": 0.000381828,
+          "p50": 0.000580897,
+          "p75": 0.000867047,
+          "p90": 0.001302674,
+          "p95": 0.002765318,
+          "p99": 0.014145847,
+          "p99.9": 0.078363042,
+          "p99.99": 0.133055458
+        },
+        "rps": {
+          "mean": 8033.887410457689,
+          "stddev": 1058.4165989833632,
+          "max": 13150.478110226204,
+          "min": 42.26852645365139,
+          "percentiles": {
+            "p10": 7329.813282544983,
+            "p25": 7626.934519254811,
+            "p50": 8021.284478363459,
+            "p75": 8412.707394518959,
+            "p90": 8804.906673561873,
+            "p95": 9192.312882895167,
+            "p99": 11608.438441791608,
+            "p99.9": 13019.299810038638,
+            "p99.99": 13150.478110226204
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 9.335219531250003e-05,
+            "fastest": 3.364e-05,
+            "slowest": 0.000297089
+          },
+          "DNSLookup": {
+            "average": 3.117796875000003e-06,
+            "fastest": 1.04e-06,
+            "slowest": 3.478e-05
+          },
+          "firstByte": {
+            "average": 0.0011800327071816922,
+            "fastest": 8.6959e-05,
+            "slowest": 0.136096035
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 79995
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjs-fastify",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 8000,
+      "actualOfferedRps": 7999.3,
+      "offeredRateAttained": true,
+      "successfulRps": 7999.3,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 79993,
+      "successfulRequests": 79993,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 79993
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.671877,
+      "p95Ms": 9.438397,
+      "p99Ms": 21.743753,
+      "cpuUserSeconds": 6.87439,
+      "cpuSystemSeconds": 1.208137,
+      "cpuSecondsPerMillion": 101.04042853749704,
+      "cpuThrottling": {
+        "usage_usec": 8082526,
+        "user_usec": 6874390,
+        "system_usec": 1208137,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 103,
+        "nr_throttled": 24,
+        "throttled_usec": 342509,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 148815872,
+      "pssBytes": 149518336,
+      "memoryCurrentBytes": 92360704,
+      "memoryPeakBytes": 97206272,
+      "idleMemoryBytes": 91697152,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "eventLoopP50Ms": 20.070399,
+        "eventLoopP99Ms": 30.261247
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 2,
+      "elapsedSeconds": 10.024308204000135,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003219399,
+          "slowest": 0.162828168,
+          "fastest": 8.8749e-05,
+          "average": 0.0018849498984411198,
+          "requestsPerSec": 7996.72553498094,
+          "totalData": 2399790,
+          "sizePerRequest": 30,
+          "sizePerSec": 239901.7660494282
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 7996.72553498094,
+          "latency_ms": {
+            "min": 0.089,
+            "mean": 1.885,
+            "p50": 0.672,
+            "p95": 9.438,
+            "p99": 21.744,
+            "max": 162.828
+          }
+        },
+        "responseTimeHistogram": {
+          "0.000088749": 1,
+          "0.016362690899999997": 78036,
+          "0.032636632799999996": 1872,
+          "0.048910574699999994": 3,
+          "0.06518451659999999": 1,
+          "0.0814584585": 1,
+          "0.09773240039999999": 1,
+          "0.11400634229999998": 4,
+          "0.13028028419999998": 39,
+          "0.1465542261": 10,
+          "0.162828168": 25
+        },
+        "latencyPercentiles": {
+          "p10": 0.000260489,
+          "p25": 0.000436988,
+          "p50": 0.000671877,
+          "p75": 0.001082575,
+          "p90": 0.003023416,
+          "p95": 0.009438397,
+          "p99": 0.021743753,
+          "p99.9": 0.078453007,
+          "p99.99": 0.159398844
+        },
+        "firstByteHistogram": {
+          "0.000085099": 1,
+          "0.0163548609": 78037,
+          "0.032624622799999996": 1871,
+          "0.048894384699999995": 3,
+          "0.0651641466": 1,
+          "0.0814339085": 1,
+          "0.0977036704": 1,
+          "0.1139734323": 4,
+          "0.1302431942": 39,
+          "0.1465129561": 10,
+          "0.162782718": 25
+        },
+        "firstBytePercentiles": {
+          "p10": 0.000248608,
+          "p25": 0.000417538,
+          "p50": 0.000648677,
+          "p75": 0.001053755,
+          "p90": 0.002994426,
+          "p95": 0.009424288,
+          "p99": 0.021724552,
+          "p99.9": 0.078401928,
+          "p99.99": 0.159344264
+        },
+        "rps": {
+          "mean": 8091.289989262262,
+          "stddev": 1480.812181540349,
+          "max": 13242.422099194813,
+          "min": 31.278789193065716,
+          "percentiles": {
+            "p10": 7320.647153230745,
+            "p25": 7674.1359907383285,
+            "p50": 8045.858785610043,
+            "p75": 8431.150964179647,
+            "p90": 8948.118156190129,
+            "p95": 10752.477466273946,
+            "p99": 12524.46654539651,
+            "p99.9": 13185.050166096236,
+            "p99.99": 13242.422099194813
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 7.6661046875e-05,
+            "fastest": 3.263e-05,
+            "slowest": 0.000199909
+          },
+          "DNSLookup": {
+            "average": 2.7058144531250003e-06,
+            "fastest": 1.24e-06,
+            "slowest": 3.189e-05
+          },
+          "firstByte": {
+            "average": 0.0018632004637280698,
+            "fastest": 8.5099e-05,
+            "slowest": 0.162782718
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 79993
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjs-fastify",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 12000,
+      "actualOfferedRps": 10239.7,
+      "offeredRateAttained": false,
+      "successfulRps": 10133.7,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 102397,
+      "successfulRequests": 101337,
+      "unexpectedErrors": 1060,
+      "statusCodeDistribution": {
+        "201": 101337
+      },
+      "errorDistribution": {
+        "timeout": 1060
+      },
+      "timeouts": 1060,
+      "errorRate": 0.010351865777317695,
+      "p50Ms": 810.046779,
+      "p95Ms": 1430.842793,
+      "p99Ms": 1492.117241,
+      "cpuUserSeconds": 8.541069,
+      "cpuSystemSeconds": 1.604919,
+      "cpuSecondsPerMillion": 100.12125877024188,
+      "cpuThrottling": {
+        "usage_usec": 10145988,
+        "user_usec": 8541069,
+        "system_usec": 1604919,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 105,
+        "nr_throttled": 49,
+        "throttled_usec": 1606544,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 156680192,
+      "pssBytes": 157241344,
+      "memoryCurrentBytes": 100335616,
+      "memoryPeakBytes": 103915520,
+      "idleMemoryBytes": 95985664,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": false,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "eventLoopP50Ms": 25.673727,
+        "eventLoopP99Ms": 66.355199
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 1,
+      "elapsedSeconds": 10.073394717000156,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 0.9896481342226823,
+          "total": 10.049525046,
+          "slowest": 1.9873692520000001,
+          "fastest": 0.000243788,
+          "average": 0.8226587630008215,
+          "requestsPerSec": 10189.237753156996,
+          "totalData": 3040110,
+          "sizePerRequest": 30,
+          "sizePerSec": 302512.8039468941
+        },
+        "metrics": {
+          "success_rate": 0.9896481342226823,
+          "requests_per_sec": 10189.237753156996,
+          "latency_ms": {
+            "min": 0.244,
+            "mean": 822.659,
+            "p50": 810.047,
+            "p95": 1430.843,
+            "p99": 1492.117,
+            "max": 1987.369
+          }
+        },
+        "responseTimeHistogram": {
+          "0.000243788": 1,
+          "0.19895633440000002": 6777,
+          "0.39766888080000007": 6319,
+          "0.5963814272000001": 19586,
+          "0.7950939736000001": 15865,
+          "0.9938065200000001": 15483,
+          "1.1925190664": 15495,
+          "1.3912316128000002": 14927,
+          "1.5899441592": 6870,
+          "1.7886567056": 7,
+          "1.9873692520000001": 7
+        },
+        "latencyPercentiles": {
+          "p10": 0.290495576,
+          "p25": 0.527480713,
+          "p50": 0.810046779,
+          "p75": 1.165130427,
+          "p90": 1.369914445,
+          "p95": 1.430842793,
+          "p99": 1.4921172409999999,
+          "p99.9": 1.4934026550000001,
+          "p99.99": 1.691278741
+        },
+        "firstByteHistogram": {
+          "0.000192989": 1,
+          "0.1988997913": 101274,
+          "0.39760659359999995": 7,
+          "0.5963133958999999": 8,
+          "0.7950201981999999": 6,
+          "0.9937270005": 9,
+          "1.1924338027999999": 5,
+          "1.3911406051": 6,
+          "1.5898474074": 7,
+          "1.7885542097": 7,
+          "1.987261012": 7
+        },
+        "firstBytePercentiles": {
+          "p10": 0.023504103,
+          "p25": 0.024394838,
+          "p50": 0.025855031,
+          "p75": 0.028334091,
+          "p90": 0.035535468,
+          "p95": 0.054900579,
+          "p99": 0.067586682,
+          "p99.9": 0.074273382,
+          "p99.99": 1.691162882
+        },
+        "rps": {
+          "mean": 10646.496434954217,
+          "stddev": 2659.940435089718,
+          "max": 14149.141382944254,
+          "min": 21.266633910379394,
+          "percentiles": {
+            "p10": 8557.56412485444,
+            "p25": 10168.70485434833,
+            "p50": 11326.363243084172,
+            "p75": 12216.840915201512,
+            "p90": 12715.673338955901,
+            "p95": 12948.668866803519,
+            "p99": 13246.475258443857,
+            "p99.9": 14149.141382944254,
+            "p99.99": 14149.141382944254
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 0.00012670710666666665,
+            "fastest": 3.549e-05,
+            "slowest": 0.000339279
+          },
+          "DNSLookup": {
+            "average": 3.255279999999999e-06,
+            "fastest": 1.16e-06,
+            "slowest": 4.1009e-05
+          },
+          "firstByte": {
+            "average": 0.029497139756732686,
+            "fastest": 0.000192989,
+            "slowest": 1.987261012
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 101337
+        },
+        "errorDistribution": {
+          "timeout": 1060
+        }
+      }
+    },
+    {
+      "adapter": "nestjs-fastify",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 12000,
+      "actualOfferedRps": 9313.3,
+      "offeredRateAttained": false,
+      "successfulRps": 9207.8,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 93133,
+      "successfulRequests": 92078,
+      "unexpectedErrors": 1055,
+      "statusCodeDistribution": {
+        "201": 92078
+      },
+      "errorDistribution": {
+        "timeout": 1055
+      },
+      "timeouts": 1055,
+      "errorRate": 0.011327885926578119,
+      "p50Ms": 851.479769,
+      "p95Ms": 2025.5918820000002,
+      "p99Ms": 2235.6122269999996,
+      "cpuUserSeconds": 8.546997,
+      "cpuSystemSeconds": 1.581329,
+      "cpuSecondsPerMillion": 109.99724146918916,
+      "cpuThrottling": {
+        "usage_usec": 10128326,
+        "user_usec": 8546997,
+        "system_usec": 1581329,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 105,
+        "nr_throttled": 48,
+        "throttled_usec": 2039630,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 161587200,
+      "pssBytes": 162617344,
+      "memoryCurrentBytes": 105127936,
+      "memoryPeakBytes": 109355008,
+      "idleMemoryBytes": 99172352,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": false,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "eventLoopP50Ms": 27.230207,
+        "eventLoopP99Ms": 77.856767
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 2,
+      "elapsedSeconds": 10.084680511999977,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 0.9886721140734219,
+          "total": 10.048926768,
+          "slowest": 2.276926376,
+          "fastest": 0.000345079,
+          "average": 1.0043445000697466,
+          "requestsPerSec": 9267.954892115898,
+          "totalData": 2762340,
+          "sizePerRequest": 30,
+          "sizePerSec": 274889.0566897601
+        },
+        "metrics": {
+          "success_rate": 0.9886721140734219,
+          "requests_per_sec": 9267.954892115898,
+          "latency_ms": {
+            "min": 0.345,
+            "mean": 1004.345,
+            "p50": 851.48,
+            "p95": 2025.592,
+            "p99": 2235.612,
+            "max": 2276.926
+          }
+        },
+        "responseTimeHistogram": {
+          "0.000345079": 1,
+          "0.2280032087": 6214,
+          "0.4556613384": 10350,
+          "0.6833194681": 17805,
+          "0.9109775978": 13840,
+          "1.1386357274999999": 11478,
+          "1.3662938571999999": 5677,
+          "1.5939519868999998": 4546,
+          "1.8216101165999998": 9928,
+          "2.0492682463": 9187,
+          "2.276926376": 3052
+        },
+        "latencyPercentiles": {
+          "p10": 0.306487398,
+          "p25": 0.539310623,
+          "p50": 0.851479769,
+          "p75": 1.532355994,
+          "p90": 1.914435559,
+          "p95": 2.025591882,
+          "p99": 2.235612227,
+          "p99.9": 2.274195857,
+          "p99.99": 2.2760943989999998
+        },
+        "firstByteHistogram": {
+          "0.000234739": 1,
+          "0.19841456980000002": 92016,
+          "0.3965944006": 6,
+          "0.5947742314000001": 9,
+          "0.7929540622000001": 6,
+          "0.9911338930000001": 8,
+          "1.1893137238": 5,
+          "1.3874935546": 6,
+          "1.5856733854": 7,
+          "1.7838532162": 8,
+          "1.982033047": 6
+        },
+        "firstBytePercentiles": {
+          "p10": 0.023552302,
+          "p25": 0.024944235,
+          "p50": 0.027481443,
+          "p75": 0.032885799,
+          "p90": 0.047587159,
+          "p95": 0.064332383,
+          "p99": 0.077970431,
+          "p99.9": 0.084025661,
+          "p99.99": 1.69951561
+        },
+        "rps": {
+          "mean": 9799.892694727227,
+          "stddev": 2940.9854319493884,
+          "max": 13579.639151769525,
+          "min": 18.240676866281635,
+          "percentiles": {
+            "p10": 6272.68949402923,
+            "p25": 9014.148607654926,
+            "p50": 10503.893793429761,
+            "p75": 11766.582383073006,
+            "p90": 12503.470963539306,
+            "p95": 12856.17386895242,
+            "p99": 13337.927731296433,
+            "p99.9": 13579.639151769525,
+            "p99.99": 13579.639151769525
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 0.00011275100000000002,
+            "fastest": 3.371e-05,
+            "slowest": 0.000290168
+          },
+          "DNSLookup": {
+            "average": 2.8606179401993353e-06,
+            "fastest": 9.6e-07,
+            "slowest": 3.4699e-05
+          },
+          "firstByte": {
+            "average": 0.032600177677110626,
+            "fastest": 0.000234739,
+            "slowest": 1.982033047
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 92078
+        },
+        "errorDistribution": {
+          "timeout": 1055
+        }
+      }
+    },
+    {
+      "adapter": "nestjs-fastify",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "maximumSustainableOfferedRps": 8000,
+      "maximumSustainableSuccessfulRps": 7999.4,
+      "capacitySearchCensored": false,
+      "slo": {
+        "p95Ms": 50,
+        "p99Ms": 100,
+        "maxUnexpectedErrorRate": 0.0
+      },
+      "method": "highest tested passing constant-arrival rate"
+    },
+    {
+      "adapter": "nestjx",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 4000,
+      "actualOfferedRps": 3999.7,
+      "offeredRateAttained": true,
+      "successfulRps": 3993.9,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 39997,
+      "successfulRequests": 39939,
+      "unexpectedErrors": 58,
+      "statusCodeDistribution": {
+        "201": 39939,
+        "503": 58
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0014501087581568618,
+      "p50Ms": 0.514478,
+      "p95Ms": 3.651893,
+      "p99Ms": 27.035595,
+      "cpuUserSeconds": 6.419318,
+      "cpuSystemSeconds": 1.054817,
+      "cpuSecondsPerMillion": 187.13876161145745,
+      "cpuThrottling": {
+        "usage_usec": 7474136,
+        "user_usec": 6419318,
+        "system_usec": 1054817,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 104,
+        "nr_throttled": 16,
+        "throttled_usec": 669132,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 134742016,
+      "pssBytes": 135073792,
+      "memoryCurrentBytes": 75653120,
+      "memoryPeakBytes": 81391616,
+      "idleMemoryBytes": 71815168,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": false,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "eventLoopP50Ms": 20.070399,
+        "eventLoopP99Ms": 32.505855
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 1,
+      "elapsedSeconds": 10.019687943000008,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003964457,
+          "slowest": 1.019107136,
+          "fastest": 9.59e-05,
+          "average": 0.0014699549523964346,
+          "requestsPerSec": 3998.1149645142127,
+          "totalData": 1199272,
+          "sizePerRequest": 29,
+          "sizePerSec": 119879.67421863861
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 3998.1149645142127,
+          "latency_ms": {
+            "min": 0.096,
+            "mean": 1.47,
+            "p50": 0.514,
+            "p95": 3.652,
+            "p99": 27.036,
+            "max": 1019.107
+          }
+        },
+        "responseTimeHistogram": {
+          "0.0000959": 1,
+          "0.10199702359999999": 39991,
+          "0.2038981472": 1,
+          "0.30579927079999997": 0,
+          "0.40770039439999994": 0,
+          "0.509601518": 0,
+          "0.6115026416": 0,
+          "0.7134037651999999": 0,
+          "0.8153048888": 0,
+          "0.9172060124": 0,
+          "1.019107136": 4
+        },
+        "latencyPercentiles": {
+          "p10": 0.000273379,
+          "p25": 0.000360218,
+          "p50": 0.000514478,
+          "p75": 0.000757907,
+          "p90": 0.001244314,
+          "p95": 0.003651893,
+          "p99": 0.027035595,
+          "p99.9": 0.041115049,
+          "p99.99": 1.018827037
+        },
+        "firstByteHistogram": {
+          "0.00008779": 1,
+          "0.1019883526": 39991,
+          "0.2038889152": 1,
+          "0.30578947779999993": 0,
+          "0.40769004039999995": 0,
+          "0.509590603": 0,
+          "0.6114911655999999": 0,
+          "0.7133917282": 0,
+          "0.8152922908": 0,
+          "0.9171928534": 0,
+          "1.019093416": 4
+        },
+        "firstBytePercentiles": {
+          "p10": 0.000256149,
+          "p25": 0.000337798,
+          "p50": 0.000484348,
+          "p75": 0.000718396,
+          "p90": 0.001168524,
+          "p95": 0.003600373,
+          "p99": 0.026998355,
+          "p99.9": 0.041079649,
+          "p99.99": 1.018811557
+        },
+        "rps": {
+          "mean": 4075.8874761818506,
+          "stddev": 1038.2577043840072,
+          "max": 14346.033664402448,
+          "min": 23.146552000499824,
+          "percentiles": {
+            "p10": 3618.8349502659066,
+            "p25": 3825.6764097918194,
+            "p50": 4013.8783859071123,
+            "p75": 4160.51041141723,
+            "p90": 4423.037923790556,
+            "p95": 4656.459706988859,
+            "p99": 9731.745709996794,
+            "p99.9": 12176.599333426779,
+            "p99.99": 14346.033664402448
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 0.007265404064912281,
+            "fastest": 4.025e-05,
+            "slowest": 1.018612468
+          },
+          "DNSLookup": {
+            "average": 7.108710526315789e-06,
+            "fastest": 1.42e-06,
+            "slowest": 0.000113919
+          },
+          "firstByte": {
+            "average": 0.0014360831989899349,
+            "fastest": 8.779e-05,
+            "slowest": 1.019093416
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 39939,
+          "503": 58
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjx",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 4000,
+      "actualOfferedRps": 3999.6,
+      "offeredRateAttained": true,
+      "successfulRps": 3988.9,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 39996,
+      "successfulRequests": 39889,
+      "unexpectedErrors": 107,
+      "statusCodeDistribution": {
+        "201": 39889,
+        "503": 107
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.002675267526752675,
+      "p50Ms": 0.368409,
+      "p95Ms": 7.570815,
+      "p99Ms": 29.312952,
+      "cpuUserSeconds": 5.647126,
+      "cpuSystemSeconds": 1.100855,
+      "cpuSecondsPerMillion": 169.16896888866606,
+      "cpuThrottling": {
+        "usage_usec": 6747982,
+        "user_usec": 5647126,
+        "system_usec": 1100855,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 106,
+        "nr_throttled": 13,
+        "throttled_usec": 437490,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 135393280,
+      "pssBytes": 135991296,
+      "memoryCurrentBytes": 77438976,
+      "memoryPeakBytes": 81879040,
+      "idleMemoryBytes": 71450624,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": false,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "eventLoopP50Ms": 20.119551,
+        "eventLoopP99Ms": 47.251455
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 2,
+      "elapsedSeconds": 10.020863181000095,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003669912,
+          "slowest": 0.052860721,
+          "fastest": 9.145e-05,
+          "average": 0.001728874036903697,
+          "requestsPerSec": 3998.1327204751537,
+          "totalData": 1198703,
+          "sizePerRequest": 29,
+          "sizePerSec": 119826.32479327254
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 3998.1327204751537,
+          "latency_ms": {
+            "min": 0.091,
+            "mean": 1.729,
+            "p50": 0.368,
+            "p95": 7.571,
+            "p99": 29.313,
+            "max": 52.861
+          }
+        },
+        "responseTimeHistogram": {
+          "0.00009145": 1,
+          "0.0053683771": 37615,
+          "0.0106453042": 659,
+          "0.0159222313": 538,
+          "0.0211991584": 389,
+          "0.026476085500000003": 288,
+          "0.0317530126": 234,
+          "0.0370299397": 124,
+          "0.0423068668": 17,
+          "0.047583793900000004": 38,
+          "0.052860721000000006": 93
+        },
+        "latencyPercentiles": {
+          "p10": 0.000184309,
+          "p25": 0.000247269,
+          "p50": 0.000368409,
+          "p75": 0.000827816,
+          "p90": 0.002601647,
+          "p95": 0.007570815,
+          "p99": 0.029312952,
+          "p99.9": 0.049981925,
+          "p99.99": 0.052139633
+        },
+        "firstByteHistogram": {
+          "0.00008743": 1,
+          "0.0053511951": 37638,
+          "0.010614960199999999": 643,
+          "0.0158787253": 539,
+          "0.0211424904": 381,
+          "0.026406255499999996": 292,
+          "0.0316700206": 232,
+          "0.0369337857": 122,
+          "0.0421975508": 17,
+          "0.047461315899999995": 36,
+          "0.05272508099999999": 95
+        },
+        "firstBytePercentiles": {
+          "p10": 0.000174249,
+          "p25": 0.000232269,
+          "p50": 0.000345438,
+          "p75": 0.000757857,
+          "p90": 0.002501138,
+          "p95": 0.007489235,
+          "p99": 0.029243762,
+          "p99.9": 0.049949425,
+          "p99.99": 0.052087385
+        },
+        "rps": {
+          "mean": 4063.485431978108,
+          "stddev": 844.3883174822445,
+          "max": 11904.397999132983,
+          "min": 29.012041070489715,
+          "percentiles": {
+            "p10": 3603.9344152011518,
+            "p25": 3822.0516454729845,
+            "p50": 4018.13666345788,
+            "p75": 4170.687470055521,
+            "p90": 4535.134170324314,
+            "p95": 4925.39880401269,
+            "p99": 7405.159174396649,
+            "p99.9": 11574.035633738322,
+            "p99.99": 11904.397999132983
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 0.0003347250210016156,
+            "fastest": 4.8789e-05,
+            "slowest": 0.003906142
+          },
+          "DNSLookup": {
+            "average": 1.340682552504039e-05,
+            "fastest": 1.66e-06,
+            "slowest": 0.001439333
+          },
+          "firstByte": {
+            "average": 0.001687933285328535,
+            "fastest": 8.743e-05,
+            "slowest": 0.052725081
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 39889,
+          "503": 107
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjx",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "maximumSustainableOfferedRps": 0,
+      "maximumSustainableSuccessfulRps": 0,
+      "capacitySearchCensored": false,
+      "slo": {
+        "p95Ms": 50,
+        "p99Ms": 100,
+        "maxUnexpectedErrorRate": 0.0
+      },
+      "method": "highest tested passing constant-arrival rate"
+    },
+    {
+      "adapter": "nestjx-native",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 4000,
+      "actualOfferedRps": 3999.8,
+      "offeredRateAttained": true,
+      "successfulRps": 3999.8,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 39998,
+      "successfulRequests": 39998,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 39998
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.163589,
+      "p95Ms": 0.404148,
+      "p99Ms": 0.772656,
+      "cpuUserSeconds": 0.759531,
+      "cpuSystemSeconds": 0.607353,
+      "cpuSecondsPerMillion": 34.17380869043452,
+      "cpuThrottling": {
+        "usage_usec": 1366885,
+        "user_usec": 759531,
+        "system_usec": 607353,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 105,
+        "nr_throttled": 0,
+        "throttled_usec": 0,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 14204928,
+      "pssBytes": 14639104,
+      "memoryCurrentBytes": 16924672,
+      "memoryPeakBytes": 17027072,
+      "idleMemoryBytes": 10010624,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "runtime": "native-rust",
+        "eventLoopP50Ms": null,
+        "eventLoopP99Ms": null
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 1,
+      "elapsedSeconds": 10.020215042000018,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.004456766,
+          "slowest": 0.00428343,
+          "fastest": 3.998e-05,
+          "average": 0.0001966478649682475,
+          "requestsPerSec": 3998.018176852202,
+          "totalData": 1199940,
+          "sizePerRequest": 30,
+          "sizePerSec": 119940.54530556606
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 3998.018176852202,
+          "latency_ms": {
+            "min": 0.04,
+            "mean": 0.197,
+            "p50": 0.164,
+            "p95": 0.404,
+            "p99": 0.773,
+            "max": 4.283
+          }
+        },
+        "responseTimeHistogram": {
+          "0.00003998": 1,
+          "0.000464325": 38605,
+          "0.00088867": 1122,
+          "0.001313015": 149,
+          "0.00173736": 59,
+          "0.002161705": 31,
+          "0.00258605": 25,
+          "0.003010395": 3,
+          "0.00343474": 2,
+          "0.003859085": 0,
+          "0.00428343": 1
+        },
+        "latencyPercentiles": {
+          "p10": 8.6289e-05,
+          "p25": 0.00011619,
+          "p50": 0.000163589,
+          "p75": 0.000230749,
+          "p90": 0.000319188,
+          "p95": 0.000404148,
+          "p99": 0.000772656,
+          "p99.9": 0.002014711,
+          "p99.99": 0.002882956
+        },
+        "firstByteHistogram": {
+          "0.00003545": 1,
+          "0.000443891": 38988,
+          "0.000852332": 790,
+          "0.001260773": 114,
+          "0.001669214": 50,
+          "0.002077655": 24,
+          "0.0024860959999999997": 27,
+          "0.002894537": 2,
+          "0.003302978": 1,
+          "0.0037114189999999997": 0,
+          "0.00411986": 1
+        },
+        "firstBytePercentiles": {
+          "p10": 7.335e-05,
+          "p25": 9.7939e-05,
+          "p50": 0.000139269,
+          "p75": 0.000197099,
+          "p90": 0.000266849,
+          "p95": 0.000336418,
+          "p99": 0.000674757,
+          "p99.9": 0.001889731,
+          "p99.99": 0.002505669
+        },
+        "rps": {
+          "mean": 4001.238245021825,
+          "stddev": 195.4464528887883,
+          "max": 4779.615350211747,
+          "min": 3300.3062684217653,
+          "percentiles": {
+            "p10": 3753.607373086072,
+            "p25": 3900.8105884402157,
+            "p50": 4014.229641232234,
+            "p75": 4104.692648823687,
+            "p90": 4219.291338375584,
+            "p95": 4311.575685233828,
+            "p99": 4545.436835960376,
+            "p99.9": 4704.950324686717,
+            "p99.99": 4779.615350211747
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 0.0001416035371093749,
+            "fastest": 4.661e-05,
+            "slowest": 0.001234234
+          },
+          "DNSLookup": {
+            "average": 6.579150390624996e-06,
+            "fastest": 1.51e-06,
+            "slowest": 0.000428098
+          },
+          "firstByte": {
+            "average": 0.000167358172958648,
+            "fastest": 3.545e-05,
+            "slowest": 0.00411986
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 39998
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjx-native",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 4000,
+      "actualOfferedRps": 3999.7,
+      "offeredRateAttained": true,
+      "successfulRps": 3999.7,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 39997,
+      "successfulRequests": 39997,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 39997
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.09924000000000001,
+      "p95Ms": 0.192479,
+      "p99Ms": 0.276179,
+      "cpuUserSeconds": 0.571053,
+      "cpuSystemSeconds": 0.391424,
+      "cpuSecondsPerMillion": 24.06372977973348,
+      "cpuThrottling": {
+        "usage_usec": 962478,
+        "user_usec": 571053,
+        "system_usec": 391424,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 104,
+        "nr_throttled": 0,
+        "throttled_usec": 0,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 14589952,
+      "pssBytes": 14667776,
+      "memoryCurrentBytes": 13119488,
+      "memoryPeakBytes": 17334272,
+      "idleMemoryBytes": 11091968,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "runtime": "native-rust",
+        "eventLoopP50Ms": null,
+        "eventLoopP99Ms": null
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 2,
+      "elapsedSeconds": 10.016523870999663,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003420714,
+          "slowest": 0.001139925,
+          "fastest": 3.8029e-05,
+          "average": 0.00010778534670100177,
+          "requestsPerSec": 3998.3322848776465,
+          "totalData": 1199910,
+          "sizePerRequest": 30,
+          "sizePerSec": 119949.96854632939
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 3998.3322848776465,
+          "latency_ms": {
+            "min": 0.038,
+            "mean": 0.108,
+            "p50": 0.099,
+            "p95": 0.192,
+            "p99": 0.276,
+            "max": 1.14
+          }
+        },
+        "responseTimeHistogram": {
+          "0.000038029": 1,
+          "0.0001482186": 34505,
+          "0.00025840819999999997": 4932,
+          "0.00036859779999999997": 458,
+          "0.00047878739999999997": 75,
+          "0.000588977": 7,
+          "0.0006991666": 9,
+          "0.0008093562": 1,
+          "0.0009195458": 1,
+          "0.0010297353999999999": 3,
+          "0.001139925": 5
+        },
+        "latencyPercentiles": {
+          "p10": 6.1229e-05,
+          "p25": 7.6219e-05,
+          "p50": 9.924e-05,
+          "p75": 0.000124769,
+          "p90": 0.00016132,
+          "p95": 0.000192479,
+          "p99": 0.000276179,
+          "p99.9": 0.000426008,
+          "p99.99": 0.001060625
+        },
+        "firstByteHistogram": {
+          "0.00003475": 1,
+          "0.0001438315": 36189,
+          "0.000252913": 3500,
+          "0.00036199450000000004": 258,
+          "0.000471076": 29,
+          "0.0005801574999999999": 6,
+          "0.000689239": 4,
+          "0.0007983205": 1,
+          "0.000907402": 1,
+          "0.0010164835": 4,
+          "0.001125565": 4
+        },
+        "firstBytePercentiles": {
+          "p10": 5.291e-05,
+          "p25": 6.6019e-05,
+          "p50": 8.6349e-05,
+          "p75": 0.00010984,
+          "p90": 0.00014199,
+          "p95": 0.000169039,
+          "p99": 0.000240509,
+          "p99.9": 0.000387079,
+          "p99.99": 0.001048705
+        },
+        "rps": {
+          "mean": 3999.579607568661,
+          "stddev": 181.3627891540688,
+          "max": 4509.577440568165,
+          "min": 3508.616460303212,
+          "percentiles": {
+            "p10": 3763.02004937065,
+            "p25": 3808.7439238632223,
+            "p50": 4063.6187967965307,
+            "p75": 4157.61346335054,
+            "p90": 4202.632444910305,
+            "p95": 4228.51531013248,
+            "p99": 4263.371932837041,
+            "p99.9": 4382.511442006895,
+            "p99.99": 4509.577440568165
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 6.694644335937496e-05,
+            "fastest": 3.732e-05,
+            "slowest": 0.000227039
+          },
+          "DNSLookup": {
+            "average": 3.328630859374999e-06,
+            "fastest": 1.28e-06,
+            "slowest": 3.567e-05
+          },
+          "firstByte": {
+            "average": 9.418075520664059e-05,
+            "fastest": 3.475e-05,
+            "slowest": 0.001125565
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 39997
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjx-native",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 8000,
+      "actualOfferedRps": 7999.5,
+      "offeredRateAttained": true,
+      "successfulRps": 7999.5,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 79995,
+      "successfulRequests": 79995,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 79995
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.121569,
+      "p95Ms": 0.249159,
+      "p99Ms": 0.331418,
+      "cpuUserSeconds": 0.682577,
+      "cpuSystemSeconds": 0.642344,
+      "cpuSecondsPerMillion": 16.562547659228702,
+      "cpuThrottling": {
+        "usage_usec": 1324921,
+        "user_usec": 682577,
+        "system_usec": 642344,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 104,
+        "nr_throttled": 0,
+        "throttled_usec": 0,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 14381056,
+      "pssBytes": 14540800,
+      "memoryCurrentBytes": 13099008,
+      "memoryPeakBytes": 17297408,
+      "idleMemoryBytes": 10584064,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "runtime": "native-rust",
+        "eventLoopP50Ms": null,
+        "eventLoopP99Ms": null
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 1,
+      "elapsedSeconds": 10.022947634000047,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003754487,
+          "slowest": 0.001242004,
+          "fastest": 3.187e-05,
+          "average": 0.00013086332340771315,
+          "requestsPerSec": 7996.497725324474,
+          "totalData": 2399850,
+          "sizePerRequest": 30,
+          "sizePerSec": 239894.9317597342
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 7996.497725324474,
+          "latency_ms": {
+            "min": 0.032,
+            "mean": 0.131,
+            "p50": 0.122,
+            "p95": 0.249,
+            "p99": 0.331,
+            "max": 1.242
+          }
+        },
+        "responseTimeHistogram": {
+          "0.00003187": 1,
+          "0.00015288339999999998": 58569,
+          "0.0002738968": 19046,
+          "0.00039491019999999996": 2117,
+          "0.0005159235999999999": 195,
+          "0.000636937": 34,
+          "0.0007579504": 7,
+          "0.0008789637999999999": 17,
+          "0.0009999771999999998": 0,
+          "0.0011209905999999999": 3,
+          "0.001242004": 6
+        },
+        "latencyPercentiles": {
+          "p10": 6.3429e-05,
+          "p25": 8.7859e-05,
+          "p50": 0.000121569,
+          "p75": 0.000155829,
+          "p90": 0.000210929,
+          "p95": 0.000249159,
+          "p99": 0.000331418,
+          "p99.9": 0.000495618,
+          "p99.99": 0.001083845
+        },
+        "firstByteHistogram": {
+          "0.00002787": 1,
+          "0.0001431854": 64112,
+          "0.0002585008": 14252,
+          "0.00037381620000000003": 1440,
+          "0.0004891316000000001": 138,
+          "0.000604447": 25,
+          "0.0007197624000000001": 12,
+          "0.0008350778000000001": 6,
+          "0.0009503932000000001": 0,
+          "0.0010657086": 4,
+          "0.001181024": 5
+        },
+        "firstBytePercentiles": {
+          "p10": 5.163e-05,
+          "p25": 7.2849e-05,
+          "p50": 0.000103209,
+          "p75": 0.000132339,
+          "p90": 0.000184289,
+          "p95": 0.000216499,
+          "p99": 0.000296459,
+          "p99.9": 0.000430558,
+          "p99.99": 0.001013475
+        },
+        "rps": {
+          "mean": 8002.887687486369,
+          "stddev": 339.57429485903015,
+          "max": 9461.792574668476,
+          "min": 6610.7146462988,
+          "percentiles": {
+            "p10": 7508.701082814764,
+            "p25": 7900.30732195516,
+            "p50": 8040.68048279041,
+            "p75": 8103.065811155828,
+            "p90": 8381.664103972875,
+            "p95": 8607.637305979739,
+            "p99": 8964.504546221193,
+            "p99.9": 9314.710336598348,
+            "p99.99": 9461.792574668476
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 9.029091601562497e-05,
+            "fastest": 3.2989e-05,
+            "slowest": 0.000309718
+          },
+          "DNSLookup": {
+            "average": 2.553720703125e-06,
+            "fastest": 1.04e-06,
+            "slowest": 3.39e-05
+          },
+          "firstByte": {
+            "average": 0.00011154155922245112,
+            "fastest": 2.787e-05,
+            "slowest": 0.001181024
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 79995
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjx-native",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 8000,
+      "actualOfferedRps": 7999.5,
+      "offeredRateAttained": true,
+      "successfulRps": 7999.5,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 79995,
+      "successfulRequests": 79995,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 79995
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.138949,
+      "p95Ms": 0.298079,
+      "p99Ms": 0.41510800000000003,
+      "cpuUserSeconds": 0.806089,
+      "cpuSystemSeconds": 0.673266,
+      "cpuSecondsPerMillion": 18.493093318332395,
+      "cpuThrottling": {
+        "usage_usec": 1479355,
+        "user_usec": 806089,
+        "system_usec": 673266,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 104,
+        "nr_throttled": 0,
+        "throttled_usec": 0,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 14635008,
+      "pssBytes": 14604288,
+      "memoryCurrentBytes": 12918784,
+      "memoryPeakBytes": 16998400,
+      "idleMemoryBytes": 14962688,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "runtime": "native-rust",
+        "eventLoopP50Ms": null,
+        "eventLoopP99Ms": null
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 2,
+      "elapsedSeconds": 10.02444073100014,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.004667168,
+          "slowest": 0.00212143,
+          "fastest": 3.306e-05,
+          "average": 0.000153446737383587,
+          "requestsPerSec": 7995.7682406331905,
+          "totalData": 2399850,
+          "sizePerRequest": 30,
+          "sizePerSec": 239873.04721899572
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 7995.7682406331905,
+          "latency_ms": {
+            "min": 0.033,
+            "mean": 0.153,
+            "p50": 0.139,
+            "p95": 0.298,
+            "p99": 0.415,
+            "max": 2.121
+          }
+        },
+        "responseTimeHistogram": {
+          "0.00003306": 1,
+          "0.00024189699999999998": 71177,
+          "0.000450734": 8325,
+          "0.000659571": 413,
+          "0.000868408": 45,
+          "0.001077245": 20,
+          "0.0012860819999999998": 5,
+          "0.001494919": 0,
+          "0.0017037559999999998": 0,
+          "0.0019125929999999998": 4,
+          "0.00212143": 5
+        },
+        "latencyPercentiles": {
+          "p10": 7.2809e-05,
+          "p25": 0.000100439,
+          "p50": 0.000138949,
+          "p75": 0.000185959,
+          "p90": 0.000248628,
+          "p95": 0.000298079,
+          "p99": 0.000415108,
+          "p99.9": 0.000655907,
+          "p99.99": 0.001827671
+        },
+        "firstByteHistogram": {
+          "0.00002862": 1,
+          "0.000236769": 74751,
+          "0.000444918": 4989,
+          "0.000653067": 199,
+          "0.000861216": 33,
+          "0.001069365": 12,
+          "0.001277514": 2,
+          "0.0014856630000000001": 0,
+          "0.001693812": 0,
+          "0.001901961": 5,
+          "0.00211011": 3
+        },
+        "firstBytePercentiles": {
+          "p10": 5.852e-05,
+          "p25": 8.3869e-05,
+          "p50": 0.000116669,
+          "p75": 0.000158609,
+          "p90": 0.000212199,
+          "p95": 0.000253449,
+          "p99": 0.000357758,
+          "p99.9": 0.000585867,
+          "p99.99": 0.001774831
+        },
+        "rps": {
+          "mean": 8005.174379640757,
+          "stddev": 376.70963721387733,
+          "max": 9500.887449173357,
+          "min": 6701.761893201812,
+          "percentiles": {
+            "p10": 7557.94106569432,
+            "p25": 7801.106977080346,
+            "p50": 8006.059786652765,
+            "p75": 8169.657646411532,
+            "p90": 8514.946498462392,
+            "p95": 8649.822219122025,
+            "p99": 9064.241190825467,
+            "p99.9": 9446.264424723282,
+            "p99.99": 9500.887449173357
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 9.204395507812501e-05,
+            "fastest": 3.239e-05,
+            "slowest": 0.000276559
+          },
+          "DNSLookup": {
+            "average": 2.5773339843749983e-06,
+            "fastest": 1.1e-06,
+            "slowest": 3.281e-05
+          },
+          "firstByte": {
+            "average": 0.00012976290848177956,
+            "fastest": 2.862e-05,
+            "slowest": 0.00211011
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 79995
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjx-native",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 12000,
+      "actualOfferedRps": 11999.2,
+      "offeredRateAttained": true,
+      "successfulRps": 11999.2,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 119992,
+      "successfulRequests": 119992,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 119992
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.16822,
+      "p95Ms": 0.360298,
+      "p99Ms": 0.5099180000000001,
+      "cpuUserSeconds": 0.965103,
+      "cpuSystemSeconds": 0.884134,
+      "cpuSecondsPerMillion": 15.411335755717047,
+      "cpuThrottling": {
+        "usage_usec": 1849236,
+        "user_usec": 965103,
+        "system_usec": 884134,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 104,
+        "nr_throttled": 0,
+        "throttled_usec": 0,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 13332480,
+      "pssBytes": 13385728,
+      "memoryCurrentBytes": 11923456,
+      "memoryPeakBytes": 16515072,
+      "idleMemoryBytes": 14401536,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "runtime": "native-rust",
+        "eventLoopP50Ms": null,
+        "eventLoopP99Ms": null
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 1,
+      "elapsedSeconds": 10.030729275999875,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003876348,
+          "slowest": 0.001607512,
+          "fastest": 3.421e-05,
+          "average": 0.00018421202870191276,
+          "requestsPerSec": 11994.550494817851,
+          "totalData": 3599760,
+          "sizePerRequest": 30,
+          "sizePerSec": 359836.5148445355
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 11994.550494817851,
+          "latency_ms": {
+            "min": 0.034,
+            "mean": 0.184,
+            "p50": 0.168,
+            "p95": 0.36,
+            "p99": 0.51,
+            "max": 1.608
+          }
+        },
+        "responseTimeHistogram": {
+          "0.00003421": 1,
+          "0.00019154019999999999": 74111,
+          "0.0003488704": 38965,
+          "0.0005062006": 5668,
+          "0.0006635308": 1066,
+          "0.000820861": 141,
+          "0.0009781912": 24,
+          "0.0011355214": 11,
+          "0.0012928516": 4,
+          "0.0014501818": 0,
+          "0.001607512": 1
+        },
+        "latencyPercentiles": {
+          "p10": 8.0289e-05,
+          "p25": 0.000116769,
+          "p50": 0.00016822,
+          "p75": 0.000227189,
+          "p90": 0.000307328,
+          "p95": 0.000360298,
+          "p99": 0.000509918,
+          "p99.9": 0.000707957,
+          "p99.99": 0.001032885
+        },
+        "firstByteHistogram": {
+          "0.00002767": 1,
+          "0.00017697020000000002": 83879,
+          "0.0003262704": 31144,
+          "0.0004755706": 4159,
+          "0.0006248708000000001": 701,
+          "0.0007741710000000001": 81,
+          "0.0009234712000000001": 18,
+          "0.0010727714": 6,
+          "0.0012220716000000001": 2,
+          "0.0013713718000000002": 0,
+          "0.0015206720000000003": 1
+        },
+        "firstBytePercentiles": {
+          "p10": 6.2649e-05,
+          "p25": 9.768e-05,
+          "p50": 0.00013932,
+          "p75": 0.000192479,
+          "p90": 0.000261969,
+          "p95": 0.000310748,
+          "p99": 0.000446547,
+          "p99.9": 0.000613377,
+          "p99.99": 0.000853306
+        },
+        "rps": {
+          "mean": 11999.743444802787,
+          "stddev": 510.20902945983164,
+          "max": 13594.382291448324,
+          "min": 10015.924318074507,
+          "percentiles": {
+            "p10": 11418.096541208863,
+            "p25": 11676.780235968306,
+            "p50": 11893.808116532837,
+            "p75": 12329.426240903013,
+            "p90": 12757.60528692098,
+            "p95": 12895.135149075613,
+            "p99": 13217.720946434947,
+            "p99.9": 13509.495824615175,
+            "p99.99": 13594.382291448324
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 0.0001289928945312501,
+            "fastest": 3.115e-05,
+            "slowest": 0.000451248
+          },
+          "DNSLookup": {
+            "average": 2.369867187500001e-06,
+            "fastest": 1.07e-06,
+            "slowest": 3.138e-05
+          },
+          "firstByte": {
+            "average": 0.00015490192006133773,
+            "fastest": 2.767e-05,
+            "slowest": 0.001520672
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 119992
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjx-native",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 12000,
+      "actualOfferedRps": 11999.0,
+      "offeredRateAttained": true,
+      "successfulRps": 11999.0,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 119990,
+      "successfulRequests": 119990,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 119990
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.186659,
+      "p95Ms": 0.409178,
+      "p99Ms": 0.589927,
+      "cpuUserSeconds": 1.061804,
+      "cpuSystemSeconds": 0.930366,
+      "cpuSecondsPerMillion": 16.602800233352777,
+      "cpuThrottling": {
+        "usage_usec": 1992170,
+        "user_usec": 1061804,
+        "system_usec": 930366,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 104,
+        "nr_throttled": 0,
+        "throttled_usec": 0,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 14458880,
+      "pssBytes": 14286848,
+      "memoryCurrentBytes": 16220160,
+      "memoryPeakBytes": 16908288,
+      "idleMemoryBytes": 9912320,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "runtime": "native-rust",
+        "eventLoopP50Ms": null,
+        "eventLoopP99Ms": null
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 2,
+      "elapsedSeconds": 10.032503413000086,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003192468,
+          "slowest": 0.003550583,
+          "fastest": 3.541e-05,
+          "average": 0.0002081083648220681,
+          "requestsPerSec": 11995.170580176824,
+          "totalData": 3599700,
+          "sizePerRequest": 30,
+          "sizePerSec": 359855.11740530474
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 11995.170580176824,
+          "latency_ms": {
+            "min": 0.035,
+            "mean": 0.208,
+            "p50": 0.187,
+            "p95": 0.409,
+            "p99": 0.59,
+            "max": 3.551
+          }
+        },
+        "responseTimeHistogram": {
+          "0.00003541": 1,
+          "0.00038692729999999996": 112550,
+          "0.0007384446": 6951,
+          "0.0010899618999999998": 331,
+          "0.0014414792": 56,
+          "0.0017929965": 16,
+          "0.0021445137999999996": 27,
+          "0.0024960310999999997": 15,
+          "0.0028475484": 13,
+          "0.0031990657": 16,
+          "0.003550583": 14
+        },
+        "latencyPercentiles": {
+          "p10": 9.086e-05,
+          "p25": 0.000129829,
+          "p50": 0.000186659,
+          "p75": 0.000255309,
+          "p90": 0.000340748,
+          "p95": 0.000409178,
+          "p99": 0.000589927,
+          "p99.9": 0.001220634,
+          "p99.99": 0.003455142
+        },
+        "firstByteHistogram": {
+          "0.00003067": 1,
+          "0.00037776430000000005": 115346,
+          "0.0007248586000000001": 4344,
+          "0.0010719529": 177,
+          "0.0014190472000000002": 36,
+          "0.0017661415000000003": 19,
+          "0.0021132358": 20,
+          "0.0024603301": 13,
+          "0.0028074244000000003": 8,
+          "0.0031545187000000005": 14,
+          "0.0035016130000000006": 12
+        },
+        "firstBytePercentiles": {
+          "p10": 7.1399e-05,
+          "p25": 0.000108199,
+          "p50": 0.0001544,
+          "p75": 0.000214899,
+          "p90": 0.000290759,
+          "p95": 0.000352838,
+          "p99": 0.000510848,
+          "p99.9": 0.001091285,
+          "p99.99": 0.003332043
+        },
+        "rps": {
+          "mean": 11997.156835666943,
+          "stddev": 589.376566999835,
+          "max": 14275.695426120532,
+          "min": 7959.5998639334775,
+          "percentiles": {
+            "p10": 11318.765381126068,
+            "p25": 11582.11224267891,
+            "p50": 12031.058846805226,
+            "p75": 12400.623213986544,
+            "p90": 12703.663546011321,
+            "p95": 12852.24450921648,
+            "p99": 13445.848190995717,
+            "p99.9": 14238.009857339037,
+            "p99.99": 14275.695426120532
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 0.00012844041406250012,
+            "fastest": 3.481e-05,
+            "slowest": 0.000355008
+          },
+          "DNSLookup": {
+            "average": 2.57242578125e-06,
+            "fastest": 1.02e-06,
+            "slowest": 2.8739e-05
+          },
+          "firstByte": {
+            "average": 0.00017476270817568622,
+            "fastest": 3.067e-05,
+            "slowest": 0.003501613
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 119990
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjx-native",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 16000,
+      "actualOfferedRps": 15998.3,
+      "offeredRateAttained": true,
+      "successfulRps": 15998.3,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 159983,
+      "successfulRequests": 159983,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 159983
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.231999,
+      "p95Ms": 0.535497,
+      "p99Ms": 0.7952159999999999,
+      "cpuUserSeconds": 1.358635,
+      "cpuSystemSeconds": 1.161155,
+      "cpuSecondsPerMillion": 15.750360975853683,
+      "cpuThrottling": {
+        "usage_usec": 2519789,
+        "user_usec": 1358635,
+        "system_usec": 1161155,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 105,
+        "nr_throttled": 0,
+        "throttled_usec": 0,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 14389248,
+      "pssBytes": 14551040,
+      "memoryCurrentBytes": 12132352,
+      "memoryPeakBytes": 17108992,
+      "idleMemoryBytes": 10252288,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "runtime": "native-rust",
+        "eventLoopP50Ms": null,
+        "eventLoopP99Ms": null
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 1,
+      "elapsedSeconds": 10.041019166000297,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003539714,
+          "slowest": 0.002529798,
+          "fastest": 4.122e-05,
+          "average": 0.0002612605671727572,
+          "requestsPerSec": 15992.639063161118,
+          "totalData": 4799490,
+          "sizePerRequest": 30,
+          "sizePerSec": 479779.1718948335
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 15992.639063161118,
+          "latency_ms": {
+            "min": 0.041,
+            "mean": 0.261,
+            "p50": 0.232,
+            "p95": 0.535,
+            "p99": 0.795,
+            "max": 2.53
+          }
+        },
+        "responseTimeHistogram": {
+          "0.00004122": 1,
+          "0.0002900778000000001": 107396,
+          "0.0005389356000000001": 44781,
+          "0.0007877934000000002": 6151,
+          "0.0010366512000000003": 924,
+          "0.0012855090000000004": 511,
+          "0.0015343668000000004": 104,
+          "0.0017832246000000003": 46,
+          "0.0020320824000000003": 19,
+          "0.0022809402000000005": 33,
+          "0.0025297980000000006": 17
+        },
+        "latencyPercentiles": {
+          "p10": 0.000103059,
+          "p25": 0.000154709,
+          "p50": 0.000231999,
+          "p75": 0.000327828,
+          "p90": 0.000442418,
+          "p95": 0.000535497,
+          "p99": 0.000795216,
+          "p99.9": 0.001420734,
+          "p99.99": 0.002348258
+        },
+        "firstByteHistogram": {
+          "0.00002679": 1,
+          "0.0002731548": 119844,
+          "0.0005195196": 34911,
+          "0.0007658843999999999": 4006,
+          "0.0010122492": 715,
+          "0.0012586140000000001": 313,
+          "0.0015049788": 92,
+          "0.0017513436": 38,
+          "0.0019977084": 18,
+          "0.0022440732": 29,
+          "0.002490438": 16
+        },
+        "firstBytePercentiles": {
+          "p10": 8.1e-05,
+          "p25": 0.000124659,
+          "p50": 0.000186869,
+          "p75": 0.000273558,
+          "p90": 0.000376038,
+          "p95": 0.000463818,
+          "p99": 0.000691567,
+          "p99.9": 0.001365183,
+          "p99.99": 0.002303458
+        },
+        "rps": {
+          "mean": 16008.022854382949,
+          "stddev": 763.9576239056204,
+          "max": 18437.755636426464,
+          "min": 13534.806674477453,
+          "percentiles": {
+            "p10": 15003.825975623506,
+            "p25": 15552.479140777783,
+            "p50": 16050.670361263652,
+            "p75": 16426.327254942356,
+            "p90": 16939.70829610541,
+            "p95": 17340.67758587972,
+            "p99": 17948.37490359281,
+            "p99.9": 18236.13147661108,
+            "p99.99": 18437.755636426464
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 0.00017692376757812492,
+            "fastest": 3.3199e-05,
+            "slowest": 0.001170524
+          },
+          "DNSLookup": {
+            "average": 2.851767578125e-06,
+            "fastest": 1.02e-06,
+            "slowest": 3.309e-05
+          },
+          "firstByte": {
+            "average": 0.0002169066529818773,
+            "fastest": 2.679e-05,
+            "slowest": 0.002490438
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 159983
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjx-native",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 16000,
+      "actualOfferedRps": 15998.6,
+      "offeredRateAttained": true,
+      "successfulRps": 15998.6,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 159986,
+      "successfulRequests": 159986,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 159986
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.240979,
+      "p95Ms": 0.553267,
+      "p99Ms": 0.7929360000000001,
+      "cpuUserSeconds": 1.38657,
+      "cpuSystemSeconds": 1.23689,
+      "cpuSecondsPerMillion": 16.398059830235145,
+      "cpuThrottling": {
+        "usage_usec": 2623459,
+        "user_usec": 1386570,
+        "system_usec": 1236890,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 104,
+        "nr_throttled": 0,
+        "throttled_usec": 0,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 14700544,
+      "pssBytes": 14585856,
+      "memoryCurrentBytes": 12476416,
+      "memoryPeakBytes": 17022976,
+      "idleMemoryBytes": 10493952,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "runtime": "native-rust",
+        "eventLoopP50Ms": null,
+        "eventLoopP99Ms": null
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 2,
+      "elapsedSeconds": 10.037176028999966,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003983295,
+          "slowest": 0.003274613,
+          "fastest": 3.933e-05,
+          "average": 0.0002695045691810575,
+          "requestsPerSec": 15992.229823090684,
+          "totalData": 4799580,
+          "sizePerRequest": 30,
+          "sizePerSec": 479766.89469272055
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 15992.229823090684,
+          "latency_ms": {
+            "min": 0.039,
+            "mean": 0.27,
+            "p50": 0.241,
+            "p95": 0.553,
+            "p99": 0.793,
+            "max": 3.275
+          }
+        },
+        "responseTimeHistogram": {
+          "0.00003933": 1,
+          "0.0003628583": 127905,
+          "0.0006863866": 28826,
+          "0.0010099149": 2668,
+          "0.0013334432": 377,
+          "0.0016569715": 113,
+          "0.0019804998": 43,
+          "0.0023040281": 36,
+          "0.0026275564": 6,
+          "0.0029510847000000003": 10,
+          "0.0032746130000000004": 1
+        },
+        "latencyPercentiles": {
+          "p10": 0.000110629,
+          "p25": 0.000163829,
+          "p50": 0.000240979,
+          "p75": 0.000334638,
+          "p90": 0.000449048,
+          "p95": 0.000553267,
+          "p99": 0.000792936,
+          "p99.9": 0.001433533,
+          "p99.99": 0.002511818
+        },
+        "firstByteHistogram": {
+          "0.00002732": 1,
+          "0.00032846540000000003": 133869,
+          "0.0006296108": 23387,
+          "0.0009307562000000001": 2236,
+          "0.0012319016": 300,
+          "0.001533047": 100,
+          "0.0018341924000000003": 46,
+          "0.0021353378": 31,
+          "0.0024364832": 1,
+          "0.0027376286000000004": 14,
+          "0.003038774": 1
+        },
+        "firstBytePercentiles": {
+          "p10": 8.6649e-05,
+          "p25": 0.000132719,
+          "p50": 0.000194729,
+          "p75": 0.000280258,
+          "p90": 0.000384898,
+          "p95": 0.000483767,
+          "p99": 0.000699227,
+          "p99.9": 0.001279344,
+          "p99.99": 0.002435827
+        },
+        "rps": {
+          "mean": 16008.292067392267,
+          "stddev": 827.4548447038101,
+          "max": 18875.51805570308,
+          "min": 13033.236055264351,
+          "percentiles": {
+            "p10": 15007.21847208551,
+            "p25": 15529.552738862089,
+            "p50": 16005.730051358378,
+            "p75": 16400.656026240325,
+            "p90": 17068.441162591997,
+            "p95": 17571.693283821198,
+            "p99": 18273.439784995648,
+            "p99.9": 18819.327319367134,
+            "p99.99": 18875.51805570308
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 0.0002750809140624999,
+            "fastest": 3.947e-05,
+            "slowest": 0.001459172
+          },
+          "DNSLookup": {
+            "average": 4.00807421875e-06,
+            "fastest": 1.08e-06,
+            "slowest": 0.000388018
+          },
+          "firstByte": {
+            "average": 0.00022435682459090268,
+            "fastest": 2.732e-05,
+            "slowest": 0.003038774
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 159986
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjx-native",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 20000,
+      "actualOfferedRps": 19998.4,
+      "offeredRateAttained": true,
+      "successfulRps": 19998.4,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 199984,
+      "successfulRequests": 199984,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 199984
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.240399,
+      "p95Ms": 0.517617,
+      "p99Ms": 0.708176,
+      "cpuUserSeconds": 1.462344,
+      "cpuSystemSeconds": 1.258119,
+      "cpuSecondsPerMillion": 13.603403272261781,
+      "cpuThrottling": {
+        "usage_usec": 2720462,
+        "user_usec": 1462344,
+        "system_usec": 1258119,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 104,
+        "nr_throttled": 0,
+        "throttled_usec": 0,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 14589952,
+      "pssBytes": 14544896,
+      "memoryCurrentBytes": 13324288,
+      "memoryPeakBytes": 17317888,
+      "idleMemoryBytes": 10178560,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "runtime": "native-rust",
+        "eventLoopP50Ms": null,
+        "eventLoopP99Ms": null
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 1,
+      "elapsedSeconds": 10.04357214699985,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003210731,
+          "slowest": 0.003162803,
+          "fastest": 3.506e-05,
+          "average": 0.00025975771103688595,
+          "requestsPerSec": 19991.98111264902,
+          "totalData": 5999520,
+          "sizePerRequest": 30,
+          "sizePerSec": 599759.4333794706
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 19991.98111264902,
+          "latency_ms": {
+            "min": 0.035,
+            "mean": 0.26,
+            "p50": 0.24,
+            "p95": 0.518,
+            "p99": 0.708,
+            "max": 3.163
+          }
+        },
+        "responseTimeHistogram": {
+          "0.00003506": 1,
+          "0.00034783430000000004": 156552,
+          "0.0006606086": 40445,
+          "0.0009733829": 2733,
+          "0.0012861572": 237,
+          "0.0015989315000000002": 7,
+          "0.0019117058000000001": 7,
+          "0.0022244801": 0,
+          "0.0025372544": 0,
+          "0.0028500287000000003": 0,
+          "0.0031628030000000005": 2
+        },
+        "latencyPercentiles": {
+          "p10": 0.000100089,
+          "p25": 0.000155819,
+          "p50": 0.000240399,
+          "p75": 0.000329359,
+          "p90": 0.000441558,
+          "p95": 0.000517617,
+          "p99": 0.000708176,
+          "p99.9": 0.001035044,
+          "p99.99": 0.001274664
+        },
+        "firstByteHistogram": {
+          "0.00002368": 1,
+          "0.0003295104": 167284,
+          "0.0006353408": 30780,
+          "0.0009411712": 1758,
+          "0.0012470016000000002": 152,
+          "0.0015528320000000003": 6,
+          "0.0018586624000000002": 1,
+          "0.0021644928": 0,
+          "0.0024703232": 0,
+          "0.0027761536": 0,
+          "0.0030819840000000003": 2
+        },
+        "firstBytePercentiles": {
+          "p10": 8.1639e-05,
+          "p25": 0.00012755,
+          "p50": 0.000196649,
+          "p75": 0.000279169,
+          "p90": 0.000380858,
+          "p95": 0.000447348,
+          "p99": 0.000630627,
+          "p99.9": 0.000913595,
+          "p99.99": 0.001142154
+        },
+        "rps": {
+          "mean": 19992.417972221698,
+          "stddev": 1170.7596521722528,
+          "max": 23095.243518778196,
+          "min": 1218.2041113169585,
+          "percentiles": {
+            "p10": 18606.663046038168,
+            "p25": 19448.39384899162,
+            "p50": 20022.371663271577,
+            "p75": 20410.452192566543,
+            "p90": 21396.16688750866,
+            "p95": 21863.272421369104,
+            "p99": 22679.601113672892,
+            "p99.9": 22951.6644293201,
+            "p99.99": 23095.243518778196
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 0.00017202408007812477,
+            "fastest": 3.2029e-05,
+            "slowest": 0.000387528
+          },
+          "DNSLookup": {
+            "average": 2.244414062500001e-06,
+            "fastest": 1.03e-06,
+            "slowest": 3.237e-05
+          },
+          "firstByte": {
+            "average": 0.0002178100291923362,
+            "fastest": 2.368e-05,
+            "slowest": 0.003081984
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 199984
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjx-native",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "offeredRps": 20000,
+      "actualOfferedRps": 19997.8,
+      "offeredRateAttained": true,
+      "successfulRps": 19997.8,
+      "benchmarkWindowSeconds": 10,
+      "expectedStatusCode": 201,
+      "requests": 199978,
+      "successfulRequests": 199978,
+      "unexpectedErrors": 0,
+      "statusCodeDistribution": {
+        "201": 199978
+      },
+      "errorDistribution": {},
+      "timeouts": 0,
+      "errorRate": 0.0,
+      "p50Ms": 0.235479,
+      "p95Ms": 0.501108,
+      "p99Ms": 0.700497,
+      "cpuUserSeconds": 1.387718,
+      "cpuSystemSeconds": 1.264073,
+      "cpuSecondsPerMillion": 13.260413645501007,
+      "cpuThrottling": {
+        "usage_usec": 2651791,
+        "user_usec": 1387718,
+        "system_usec": 1264073,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 104,
+        "nr_throttled": 0,
+        "throttled_usec": 0,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "resourceLimits": {
+        "cpu.max": "100000 100000",
+        "memory.max": 268435456,
+        "verified": true
+      },
+      "rssBytes": 14737408,
+      "pssBytes": 14673920,
+      "memoryCurrentBytes": 12955648,
+      "memoryPeakBytes": 17563648,
+      "idleMemoryBytes": 9838592,
+      "oom": false,
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "passedSlo": true,
+      "measurementsComplete": true,
+      "eventLoop": {
+        "runtime": "native-rust",
+        "eventLoopP50Ms": null,
+        "eventLoopP99Ms": null
+      },
+      "networkBytesPerResponse": 0,
+      "networkMeasurementScope": "HTTP response body bytes; excludes headers and transport overhead",
+      "compressionEvidence": null,
+      "loadGenerator": "oha 1.17.0",
+      "repetition": 2,
+      "elapsedSeconds": 10.043320144000063,
+      "containerLogsTail": null,
+      "rawLoad": {
+        "summary": {
+          "successRate": 1.0,
+          "total": 10.003320658,
+          "slowest": 0.002861985,
+          "fastest": 3.448e-05,
+          "average": 0.00025396416590324803,
+          "requestsPerSec": 19991.16161892408,
+          "totalData": 5999340,
+          "sizePerRequest": 30,
+          "sizePerSec": 599734.8485677225
+        },
+        "metrics": {
+          "success_rate": 1.0,
+          "requests_per_sec": 19991.16161892408,
+          "latency_ms": {
+            "min": 0.034,
+            "mean": 0.254,
+            "p50": 0.235,
+            "p95": 0.501,
+            "p99": 0.7,
+            "max": 2.862
+          }
+        },
+        "responseTimeHistogram": {
+          "0.00003448": 1,
+          "0.0003172305": 149292,
+          "0.0005999810000000001": 46124,
+          "0.0008827315000000002": 4081,
+          "0.001165482": 329,
+          "0.0014482325": 76,
+          "0.0017309830000000002": 65,
+          "0.0020137335": 0,
+          "0.002296484": 1,
+          "0.0025792345000000003": 0,
+          "0.002861985": 9
+        },
+        "latencyPercentiles": {
+          "p10": 9.9229e-05,
+          "p25": 0.000153909,
+          "p50": 0.000235479,
+          "p75": 0.000318808,
+          "p90": 0.000426228,
+          "p95": 0.000501108,
+          "p99": 0.000700497,
+          "p99.9": 0.001109514,
+          "p99.99": 0.001691441
+        },
+        "firstByteHistogram": {
+          "0.00002441": 1,
+          "0.0002931596": 159401,
+          "0.0005619092": 37204,
+          "0.0008306588000000001": 3047,
+          "0.0010994084000000002": 220,
+          "0.0013681580000000002": 48,
+          "0.0016369076000000004": 39,
+          "0.0019056572000000003": 8,
+          "0.0021744068": 1,
+          "0.0024431564000000003": 0,
+          "0.002711906": 9
+        },
+        "firstBytePercentiles": {
+          "p10": 8.064e-05,
+          "p25": 0.000125539,
+          "p50": 0.000192269,
+          "p75": 0.000268749,
+          "p90": 0.000367468,
+          "p95": 0.000432467,
+          "p99": 0.000621047,
+          "p99.9": 0.000950745,
+          "p99.99": 0.001636351
+        },
+        "rps": {
+          "mean": 20011.976531568213,
+          "stddev": 973.1419953139252,
+          "max": 23188.586684494687,
+          "min": 16024.519116700463,
+          "percentiles": {
+            "p10": 18729.86344576786,
+            "p25": 19471.26220185596,
+            "p50": 19991.281579977567,
+            "p75": 20491.0054731487,
+            "p90": 21347.015916656048,
+            "p95": 21763.575029924694,
+            "p99": 22624.0546246859,
+            "p99.9": 23156.587594498244,
+            "p99.99": 23188.586684494687
+          }
+        },
+        "details": {
+          "DNSDialup": {
+            "average": 0.00019923879101562496,
+            "fastest": 3.191e-05,
+            "slowest": 0.000522177
+          },
+          "DNSLookup": {
+            "average": 2.4077656250000027e-06,
+            "fastest": 1.04e-06,
+            "slowest": 3.082e-05
+          },
+          "firstByte": {
+            "average": 0.0002124116696486617,
+            "fastest": 2.441e-05,
+            "slowest": 0.002711906
+          }
+        },
+        "statusCodeDistribution": {
+          "201": 199978
+        },
+        "errorDistribution": {}
+      }
+    },
+    {
+      "adapter": "nestjx-native",
+      "profile": {
+        "vCPU": 1,
+        "memoryMiB": 256
+      },
+      "scenario": "validate",
+      "compression": null,
+      "compressionLevel": null,
+      "maximumSustainableOfferedRps": 20000,
+      "maximumSustainableSuccessfulRps": 19998.1,
+      "capacitySearchCensored": true,
+      "slo": {
+        "p95Ms": 50,
+        "p99Ms": 100,
+        "maxUnexpectedErrorRate": 0.0
+      },
+      "method": "highest tested passing constant-arrival rate"
+    }
+  ]
+}
