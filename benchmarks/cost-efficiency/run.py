@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Linux/Docker cgroup benchmark. Load generation and PostgreSQL run outside the app cgroup."""
 import argparse
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 import atexit
 import hashlib
 import json
@@ -22,6 +24,8 @@ ADAPTERS = ("nestjs-express", "nestjs-fastify", "nestjs-node", "nestjx")
 PROFILES = ((0.5, 128), (0.5, 256), (1, 256), (1, 512), (2, 512), (2, 1024))
 SCENARIOS = ("small", "medium", "validate", "jwt", "postgres", "authenticated-postgres", "mixed")
 SPECS = {
+    "json": ("GET", "/json", None, None),
+    "edge-offload": ("GET", "/catalog", None, "benchmark"),
     "small": ("GET", "/small", None, None),
     "medium": ("GET", "/medium", None, None),
     "validate": ("POST", "/validate", '{"name":"widget","quantity":3}', None),
@@ -99,7 +103,6 @@ def measure(adapter, profile, scenario, rate, args, repetition, compression=None
     if body:
         headers["content-type"] = "application/json"
     if auth:
-        # The benchmark application publishes its fixed, local-only token in its startup metadata endpoint.
         headers["authorization"] = "Bearer " + JWT
     if compression:
         headers["accept-encoding"] = compression
@@ -110,6 +113,10 @@ def measure(adapter, profile, scenario, rate, args, repetition, compression=None
            "-e", f"BENCH_COMPRESSION_LEVEL={args.compression_level}"]
     if args.database_url:
         env += ["-e", f"DATABASE_URL={args.database_url}"]
+    if scenario == "edge-offload":
+        env += ["-e", "BENCH_EDGE=1"]
+    if args.cpuset_cpus:
+        env += ["--cpuset-cpus", args.cpuset_cpus]
     command = ["docker", "run", "-d", "--name", container_name, "--network", "host",
                "--cpus", str(cpu), "--memory", f"{memory}m", "--memory-swap", f"{memory}m",
                "-v", f"{ROOT}:/workspace:ro", "-w", "/workspace", *env,
@@ -123,7 +130,7 @@ def measure(adapter, profile, scenario, rate, args, repetition, compression=None
                 expected_status = 201 if method == "POST" else 200
                 if response_status != expected_status:
                     raise AssertionError(f"preflight returned HTTP {response_status}; expected {expected_status}")
-                if scenario != "compression":
+                if not compression:
                     verify_business_response(scenario, json.loads(response_body))
                 break
             except urllib.error.HTTPError as error:
@@ -140,9 +147,20 @@ def measure(adapter, profile, scenario, rate, args, repetition, compression=None
                 time.sleep(.25)
         else:
             raise RuntimeError("application readiness timed out")
-        compression_evidence = verify_compression(target, compression, args.compression_level) if scenario == "compression" else None
+        compression_evidence = None
+        edge = scenario == "edge-offload"
+        if edge:
+            compression_evidence = verify_edge(adapter, target, headers, compression, args.compression_level)
+        elif scenario == "compression":
+            compression_evidence = verify_compression(target, compression, args.compression_level)
+
+        def generate(duration, rps):
+            if edge:
+                return edge_load(target, headers, duration, rps, args)
+            return oha(target, method, body, headers, duration, rps, args)
+
         if args.warmup:
-            oha(target, method, body, headers, args.warmup, max(1, int(rate * .7)), args)
+            generate(args.warmup, max(5 if edge else 1, int(rate * .7)))
         time.sleep(.5)
         before = cgroup_metrics(container_name)
         idle = before
@@ -150,7 +168,7 @@ def measure(adapter, profile, scenario, rate, args, repetition, compression=None
         if reset_status != 201:
             raise RuntimeError(f"event-loop histogram reset returned HTTP {reset_status}")
         start = time.monotonic()
-        load = oha(target, method, body, headers, args.duration, rate, args)
+        load = generate(args.duration, rate)
         elapsed = time.monotonic() - start
         event_loop = safe_get(target.rsplit("/", 1)[0] + "/benchmark-metrics")
         after = cgroup_metrics(container_name)
@@ -198,8 +216,18 @@ def measure(adapter, profile, scenario, rate, args, repetition, compression=None
             and event_loop.get("eventLoopP50Ms") is not None
             and event_loop.get("eventLoopP99Ms") is not None
         )
-        passed = (metrics_complete and offered_rate_attained and not oom and p95 <= args.slo_p95
-                  and p99 <= args.slo_p99 and error_rate <= args.max_error_rate)
+        if edge:
+            hits = event_loop.get("cacheHits")
+            public_ok = load["public"]["statusCodeDistribution"].get("200", 0)
+            metrics_complete &= hits is not None and hits >= public_ok and public_ok > 0
+            for key, share in (("public", .2), ("private", .8)):
+                stream = load[key]
+                attempts = sum(stream["statusCodeDistribution"].values()) + sum(stream["errorDistribution"].values())
+                offered_rate_attained &= attempts >= rate * share * measured_duration * .99
+        passed = slo_passed(
+            metrics_complete, offered_rate_attained, oom, p95, p99,
+            unexpected, timeouts, error_rate, args,
+        )
         return {
             "adapter": adapter, "profile": {"vCPU": cpu, "memoryMiB": memory}, "scenario": scenario,
             "compression": compression, "compressionLevel": args.compression_level if compression else None,
@@ -229,6 +257,7 @@ def measure(adapter, profile, scenario, rate, args, repetition, compression=None
             "loadGenerator": args.oha_version, "repetition": repetition, "elapsedSeconds": elapsed,
             "containerLogsTail": logs[-1000:] if oom else None,
             "rawLoad": load,
+            **({"cacheHitFraction": hits / total if hits is not None and total else None} if edge else {}),
         }
     except Exception as error:
         state = container_state(container_name)
@@ -270,7 +299,9 @@ def wire_bytes(url, headers):
 
 
 def verify_business_response(scenario, body):
-    if scenario == "small":
+    if scenario == "json":
+        assert body == {"message": "hello"}
+    elif scenario == "small":
         assert body == {"ok": True, "id": 1}
     elif scenario == "medium":
         assert len(body["items"]) == 32
@@ -288,6 +319,35 @@ def verify_business_response(scenario, body):
 
 def counter_delta(before, after):
     return {key: max(0, value - before.get(key, 0)) for key, value in after.items()}
+
+
+def ramp(adapter, profile, scenario, args, slo, encoding, level):
+    samples = []
+    for rate in args.rates:
+        repeats = [measure(adapter, profile, scenario, rate, args, rep, encoding)
+                   for rep in range(1, args.repetitions + 1)]
+        samples.extend(repeats)
+        passed = sum(row["passedSlo"] for row in repeats)
+        print(f"{adapter} {scenario} {encoding} {rate} rps: {passed}/{args.repetitions} passed", flush=True)
+        if passed != args.repetitions:
+            break
+    samples.append(capacity_summary(adapter, profile, scenario, samples, args.repetitions,
+                                    slo, encoding, level))
+    return samples
+
+
+def slo_passed(metrics_complete, offered_rate_attained, oom, p95, p99,
+               unexpected, timeouts, error_rate, args):
+    return (
+        metrics_complete
+        and offered_rate_attained
+        and not oom
+        and p95 <= args.slo_p95
+        and p99 <= args.slo_p99
+        and unexpected == 0
+        and timeouts == 0
+        and error_rate <= args.max_error_rate
+    )
 
 
 def capacity_summary(adapter, profile, scenario, samples, repetitions, slo,
@@ -352,22 +412,66 @@ def proc_usage(container):
         return {}
 
 
-def oha(url, method, body, headers, duration, rate, args):
+def oha(url, method, body, headers, duration, rate, args, max_concurrency=None):
+    cap = args.loadgen_max_concurrency if max_concurrency is None else max_concurrency
     command = ["oha", "--no-tui", "--output-format", "json", "--worker-threads", "4", "-w",
                "--latency-correction", "-z", f"{duration}s", "-q", str(rate),
-               "-c", str(max(16, min(args.loadgen_max_concurrency, rate * args.timeout))),
+               "-c", str(max(16, min(cap, rate * args.timeout))),
                "-t", f"{args.timeout}s"]
     if body is not None:
         command += ["-m", method, "-T", "application/json", "-d", body]
     for name, value in headers.items():
         command += ["-H", f"{name}: {value}"]
     command.append(url)
-    output = run(command, capture_output=True, timeout=duration + args.timeout + 20).stdout
+    try:
+        output = run(command, capture_output=True, timeout=duration + args.timeout + 20).stdout
+    except subprocess.SubprocessError as error:
+        raise RuntimeError(f"oha failed: {type(error).__name__}") from error
     return json.loads(output)
 
 
-def verify_compression(url, encoding, level):
-    status, identity_headers, identity_body = http(url, headers={"Accept-Encoding": "identity"})
+def edge_load(target, headers, duration, rate, args):
+    public_url = target.rsplit("/", 1)[0] + "/public"
+    public_headers = {"accept-encoding": headers["accept-encoding"]}
+    public_concurrency = max(16, args.loadgen_max_concurrency // 5)
+    private_concurrency = max(16, args.loadgen_max_concurrency - public_concurrency)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        pending = pool.submit(
+            oha, public_url, "GET", None, public_headers, duration, rate // 5, args, public_concurrency)
+        private = oha(target, "GET", None, headers, duration, rate - rate // 5, args, private_concurrency)
+        public = pending.result()
+    return {
+        "public": public, "private": private,
+        **{key: dict(Counter(private[key]) + Counter(public[key]))
+           for key in ("statusCodeDistribution", "errorDistribution")},
+        "latencyPercentiles": {
+            key: max(private["latencyPercentiles"][key], public["latencyPercentiles"][key])
+            for key in ("p50", "p95", "p99")
+        },
+    }
+
+
+def verify_edge(adapter, target, headers, encoding, level):
+    try:
+        http(target, headers={"authorization": "Bearer invalid"})
+        raise AssertionError("invalid JWT accepted")
+    except urllib.error.HTTPError as error:
+        assert error.code == 401
+    private = verify_compression(target, encoding, level, headers)
+    assert 16384 <= private["identityBytes"] <= 32768
+    public = target.rsplit("/", 1)[0] + "/public"
+    assert verify_compression(public, encoding, level) == private
+    for url, request_headers in ((target, headers), (public, {"accept-encoding": encoding})):
+        _, response, _ = http(url, headers=request_headers)
+        assert int(header_value(response, "x-ratelimit-remaining")) >= 0
+        if adapter == "nestjx" and url == public:
+            assert header_value(response, "x-nestjx-cache") == "HIT"
+    return private
+
+
+def verify_compression(url, encoding, level, request_headers=None):
+    request_headers = request_headers or {}
+    status, identity_headers, identity_body = http(url, headers={**request_headers, "accept-encoding": "identity"})
     assert status == 200
     assert not header_value(identity_headers, "Content-Encoding")
     identity_payload = json.loads(identity_body)
@@ -376,7 +480,7 @@ def verify_compression(url, encoding, level):
         return {"encoding": "identity", "level": level, "compressedBytes": len(identity_body),
                 "identityBytes": len(identity_body), "contentEncoding": header_value(identity_headers, "Content-Encoding")}
     import gzip
-    status, headers, body = http(url, headers={"Accept-Encoding": encoding})
+    status, headers, body = http(url, headers={**request_headers, "accept-encoding": encoding})
     assert status == 200
     assert header_value(headers, "Content-Encoding") == encoding, headers
     if encoding == "gzip":
@@ -396,15 +500,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adapters", nargs="+", choices=ADAPTERS, default=list(ADAPTERS))
     parser.add_argument("--profiles", nargs="+", type=int, default=list(range(6)), help="profile indices 0..5")
-    parser.add_argument("--scenarios", nargs="+", choices=(*SCENARIOS, "compression"),
+    parser.add_argument("--scenarios", nargs="+", choices=SPECS,
                         default=[*SCENARIOS, "compression"])
-    parser.add_argument("--rates", nargs="+", type=int, default=[100, 500, 1000, 2000, 4000, 8000, 16000])
-    parser.add_argument("--duration", type=int, default=10)
+    parser.add_argument("--rates", nargs="+", type=int, default=[100 * 2**i for i in range(11)])
+    parser.add_argument("--duration", type=int, default=30)
     parser.add_argument("--timeout", type=int, default=2)
-    parser.add_argument("--loadgen-max-concurrency", type=int, default=4096)
-    parser.add_argument("--warmup", type=int, default=2)
-    parser.add_argument("--repetitions", type=int, default=5)
-    parser.add_argument("--max-error-rate", type=float, default=.001)
+    parser.add_argument("--loadgen-max-concurrency", type=int, default=512)
+    parser.add_argument("--warmup", type=int, default=5)
+    parser.add_argument("--repetitions", type=int, default=3)
+    parser.add_argument("--max-error-rate", type=float, default=0.0)
     parser.add_argument("--slo-p95", type=float, default=50)
     parser.add_argument("--slo-p99", type=float, default=100)
     parser.add_argument("--compression-levels", nargs="+", type=int, default=[1, 5, 9])
@@ -416,6 +520,7 @@ def main():
     parser.add_argument("--fixed-instance-usd-per-hour", type=float)
     parser.add_argument("--instance-vcpu", type=float)
     parser.add_argument("--instance-memory-mib", type=int)
+    parser.add_argument("--cpuset-cpus", help="Docker CPU list for isolating concurrent runs")
     parser.add_argument("--node-image", default="node:24-bookworm-slim")
     parser.add_argument("--database-url")
     parser.add_argument("--skip-build", action="store_true")
@@ -427,6 +532,12 @@ def main():
     if (not args.rates or any(rate <= 0 for rate in args.rates) or args.duration <= 0
             or args.repetitions <= 0 or args.loadgen_max_concurrency < 16):
         parser.error("rates, duration, and repetitions must be positive")
+    if args.rates != sorted(set(args.rates)):
+        parser.error("rates must be strictly increasing")
+    if "edge-offload" in args.scenarios and any(rate % 5 for rate in args.rates):
+        parser.error("edge-offload requires rates divisible by five")
+    if "edge-offload" in args.scenarios and args.loadgen_max_concurrency < 32:
+        parser.error("edge-offload requires loadgen-max-concurrency >= 32")
     if args.warmup < 0:
         parser.error("warmup cannot be negative")
     if args.monthly_requests is not None and args.monthly_requests <= 0:
@@ -499,8 +610,7 @@ def main():
         "startedAt": datetime.now(timezone.utc).isoformat(),
         "slo": {"p95Ms": args.slo_p95, "p99Ms": args.slo_p99, "maxUnexpectedErrorRate": args.max_error_rate},
     }
-    # Fetch the exact token from source-generated application startup state using the exported known fixture.
-    JWT = run(["node", "-e", "const c=require('node:crypto');const b=x=>Buffer.from(JSON.stringify(x)).toString('base64url');const h=b({alg:'HS256',typ:'JWT'}),p=b({sub:'benchmark',exp:Math.floor(Date.now()/1000)+86400});process.stdout.write(h+'.'+p+'.'+c.createHmac('sha256','nestjx-cost-benchmark-local-secret').update(h+'.'+p).digest('base64url'))"],
+    JWT = run(["node", "-e", "const c=require('node:crypto');const b=x=>Buffer.from(JSON.stringify(x)).toString('base64url');const h=b({alg:'HS256',typ:'JWT'}),p=b({sub:'benchmark',iss:'benchmark',aud:'catalog',exp:Math.floor(Date.now()/1000)+86400});process.stdout.write(h+'.'+p+'.'+c.createHmac('sha256','nestjx-cost-benchmark-local-secret').update(h+'.'+p).digest('base64url'))"],
               capture_output=True).stdout
     records = []
     for adapter in args.adapters:
@@ -508,29 +618,13 @@ def main():
             if pi < 0 or pi >= len(PROFILES):
                 parser.error("profile indices must be 0..5")
             for scenario in args.scenarios:
-                rates = args.rates
-                if scenario == "compression":
-                    for encoding in ("identity", "gzip", "br"):
-                        levels = [None] if encoding == "identity" else args.compression_levels
-                        for level in levels:
-                            args.compression_level = level if level is not None else args.compression_levels[0]
-                            samples = []
-                            for rate in rates:
-                                samples += [measure(adapter, PROFILES[pi], scenario, rate, args, repetition,
-                                                    None if encoding == "identity" else encoding)
-                                            for repetition in range(1, args.repetitions + 1)]
-                            records.extend(samples)
-                            records.append(capacity_summary(
-                                adapter, PROFILES[pi], scenario, samples, args.repetitions, build_info["slo"],
-                                None if encoding == "identity" else encoding, level))
-                    continue
-                samples = []
-                for rate in rates:
-                    samples += [measure(adapter, PROFILES[pi], scenario, rate, args, rep)
-                                for rep in range(1, args.repetitions + 1)]
-                records.extend(samples)
-                records.append(capacity_summary(
-                    adapter, PROFILES[pi], scenario, samples, args.repetitions, build_info["slo"]))
+                variants = [] if scenario == "edge-offload" else [(None, None)]
+                if scenario in ("compression", "edge-offload"):
+                    variants.extend((enc, level) for enc in ("gzip", "br") for level in args.compression_levels)
+                for encoding, level in variants:
+                    args.compression_level = level if level is not None else args.compression_levels[0]
+                    records.extend(ramp(adapter, PROFILES[pi], scenario, args, build_info["slo"],
+                                        encoding, level))
             print(f"completed {adapter}, profile {pi}", flush=True)
     RESULTS.mkdir(parents=True, exist_ok=True)
     path = RESULTS / f"cost-efficiency-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')}.json"
