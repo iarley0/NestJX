@@ -149,7 +149,42 @@ fn record_file(path: &Path, snapshot: &mut WatchSnapshot) -> Result<(), CliError
     Ok(())
 }
 
-/// Runs `nestjx dev` until `stop_signal` is set (or indefinitely when `stop_signal` is `None`).
+#[cfg(unix)]
+#[expect(
+    unsafe_code,
+    reason = "installs async-signal-safe SIGINT/SIGTERM handler without adding dependencies"
+)]
+mod signals {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    const SIGINT: i32 = 2;
+    const SIGTERM: i32 = 15;
+
+    static STOP_REQUESTED: AtomicBool = AtomicBool::new(false);
+
+    unsafe extern "C" {
+        fn signal(sig: i32, handler: extern "C" fn(i32)) -> usize;
+    }
+
+    extern "C" fn handle_stop_signal(_sig: i32) {
+        STOP_REQUESTED.store(true, Ordering::SeqCst);
+    }
+
+    pub fn install() {
+        STOP_REQUESTED.store(false, Ordering::SeqCst);
+        // SAFETY: `handle_stop_signal` only stores to an `AtomicBool`, which is async-signal-safe.
+        unsafe {
+            let _ = signal(SIGINT, handle_stop_signal);
+            let _ = signal(SIGTERM, handle_stop_signal);
+        }
+    }
+
+    pub fn stop_requested() -> bool {
+        STOP_REQUESTED.load(Ordering::SeqCst)
+    }
+}
+
+/// Runs `nestjx dev` until `stop_signal` is set (or until SIGINT/SIGTERM on Unix when `None`).
 pub fn run_dev(
     args: &DevArgs,
     current_dir: &Path,
@@ -157,6 +192,11 @@ pub fn run_dev(
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> Result<(), CliError> {
+    #[cfg(unix)]
+    if stop_signal.is_none() {
+        signals::install();
+    }
+
     let metadata = load_project_metadata(args.manifest_path.as_deref(), current_dir)?;
     let binary_path = metadata.binary_path(BuildProfile::Debug, None);
     let poll_interval = Duration::from_millis(args.poll_ms);
@@ -272,7 +312,15 @@ pub fn run_dev(
 }
 
 fn should_stop(stop_signal: Option<&Arc<AtomicBool>>) -> bool {
-    stop_signal.is_some_and(|flag| flag.load(Ordering::Acquire))
+    let external = stop_signal.is_some_and(|flag| flag.load(Ordering::Acquire));
+    #[cfg(unix)]
+    {
+        external || signals::stop_requested()
+    }
+    #[cfg(not(unix))]
+    {
+        external
+    }
 }
 
 fn run_cargo_debug_build(
@@ -338,5 +386,27 @@ mod tests {
         assert_ne!(snap1, snap2);
 
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    #[expect(
+        unsafe_code,
+        reason = "sends SIGTERM to self to verify signal handler sets stop flag"
+    )]
+    fn unix_signal_handler_sets_stop_requested_on_sigterm() {
+        unsafe extern "C" {
+            fn raise(sig: i32) -> i32;
+        }
+        signals::install();
+        assert!(!signals::stop_requested());
+        // SAFETY: `signals::install()` registers an async-signal-safe handler for SIGTERM (15).
+        let rc = unsafe { raise(15) };
+        assert_eq!(rc, 0);
+        assert!(signals::stop_requested());
+        assert!(should_stop(None));
+        // Reset global flag so subsequent tests are unaffected.
+        signals::install();
+        assert!(!signals::stop_requested());
     }
 }

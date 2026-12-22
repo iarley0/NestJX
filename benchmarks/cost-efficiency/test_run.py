@@ -208,3 +208,17 @@ class NativeAdapterHarnessTest(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             run.scenario_variants("edge-offload", [5], ["identity"])
+
+    def test_default_adapters_exclude_native_and_reject_unsupported_scenarios(self):
+        self.assertNotIn("nestjx-native", run.DEFAULT_ADAPTERS)
+        # Default scenarios must be valid with default adapters
+        run.validate_adapter_scenarios(run.DEFAULT_ADAPTERS, [*run.SCENARIOS, "compression"])
+        # All Phase 5 native scenarios are supported
+        run.validate_adapter_scenarios(["nestjx-native"], list(run.NATIVE_SUPPORTED_SCENARIOS))
+        # Unsupported scenarios are rejected with a clear message
+        with self.assertRaises(ValueError) as ctx:
+            run.validate_adapter_scenarios(["nestjx-native"], ["json", "jwt", "postgres"])
+        message = str(ctx.exception)
+        self.assertIn("nestjx-native", message)
+        self.assertIn("jwt", message)
+        self.assertIn("postgres", message)

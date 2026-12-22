@@ -177,6 +177,13 @@ Raw data: [cost-efficiency-20261222T193618933590Z.json](benchmarks/results/cost-
 | `nestjx` | 1,600 | 9.23 / 22.34 | 71.9 | 592.3 | 400 | 2.08 / 3.50 | 70.2 | 1,096.5 |
 | `nestjx-native` | 1,200 | 2.15 / 3.72 | 18.3 | 475.4 | 2,400+ (right-censored) | 1.47 / 1.86 | 19.7 | 358.0 |
 
+> **Methodology caveats (Phase 5):**
+> - **Dirty working tree metadata:** Three of the four Phase 5 JSON files record `workingTreeDirty=true` (all except the initial `/json` run), though all source/binary hashes match the committed files.
+> - **Warmup & repetition window:** Phase 5 runs used a **3 s warmup** (vs. **5 s** in Phase 3) and **10 s × 2 reps** for `validate`, `compression`, and `edge-offload` (vs. **30 s × 3 reps** in prior `edge-offload` runs), which increases run-to-run variability.
+> - **Ladder bounds:** `/validate` starts at **4,000 RPS**, leaving lower ceilings for `nestjs-express` and `nestjx` unresolved. On `/json`, `nestjx-native` at 80,000 RPS attained **58,993 RPS** in repetition 3 and the **2,636.93 ms** p99 cited above is the **mean** across repetitions (not median).
+> - **Excluded adapter:** `nestjs-node` was excluded from the Phase 5 four-tier comparison.
+> - **Build path (non-blocking):** `nestjx` builds/runs target `target/debug` or `target/release` via `cargo`; see `crates/nestjx-cli/src/build.rs`.
+
 - [Architecture](docs/architecture.md) and [threading model](docs/threading-model.md)
 - [Migration guide](docs/migration.md) and [adapter API](packages/platform-rust/README.md)
 - [Security](SECURITY.md) and [changelog](CHANGELOG.md)

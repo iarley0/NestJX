@@ -21,6 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "benchmarks/results"
 ADAPTERS = ("nestjs-express", "nestjs-fastify", "nestjs-node", "nestjx", "nestjx-native")
+DEFAULT_ADAPTERS = tuple(a for a in ADAPTERS if a != "nestjx-native")
+NATIVE_SUPPORTED_SCENARIOS = ("json", "validate", "compression", "edge-offload")
 NATIVE_BENCH_BINARY = "target/release/nestjx-bench-native"
 PROFILES = ((0.5, 128), (0.5, 256), (1, 256), (1, 512), (2, 512), (2, 1024))
 SCENARIOS = ("small", "medium", "validate", "jwt", "postgres", "authenticated-postgres", "mixed")
@@ -130,6 +132,19 @@ def event_loop_metrics_valid(adapter, event_loop):
         event_loop.get("eventLoopP50Ms") is not None
         and event_loop.get("eventLoopP99Ms") is not None
     )
+
+
+def validate_adapter_scenarios(adapters, scenarios):
+    if "nestjx-native" not in adapters:
+        return
+    unsupported = [s for s in scenarios if s not in NATIVE_SUPPORTED_SCENARIOS]
+    if unsupported:
+        supported_list = ", ".join(NATIVE_SUPPORTED_SCENARIOS)
+        unsupported_list = ", ".join(unsupported)
+        raise ValueError(
+            f"adapter 'nestjx-native' does not support scenario(s): {unsupported_list}. "
+            f"Supported native scenarios: {supported_list}"
+        )
 
 
 def scenario_variants(scenario, compression_levels, encodings=None):
@@ -549,7 +564,7 @@ def verify_compression(url, encoding, level, request_headers=None):
 def main():
     global JWT
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--adapters", nargs="+", choices=ADAPTERS, default=list(ADAPTERS))
+    parser.add_argument("--adapters", nargs="+", choices=ADAPTERS, default=list(DEFAULT_ADAPTERS))
     parser.add_argument("--profiles", nargs="+", type=int, default=list(range(6)), help="profile indices 0..5")
     parser.add_argument("--scenarios", nargs="+", choices=SPECS,
                         default=[*SCENARIOS, "compression"])
@@ -614,6 +629,10 @@ def main():
         parser.error("requires Linux, Docker, and oha installed on the host")
     if "edge-offload" in args.scenarios and args.encodings and "identity" in args.encodings:
         parser.error("edge-offload requires compressed encodings (gzip or br)")
+    try:
+        validate_adapter_scenarios(args.adapters, args.scenarios)
+    except ValueError as error:
+        parser.error(str(error))
     if not args.skip_build:
         if any(a != "nestjx-native" for a in args.adapters):
             run(["bun", "x", "tsc", "-p", "benchmarks"], cwd=ROOT)
