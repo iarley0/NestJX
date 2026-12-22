@@ -1,0 +1,28 @@
+[package]
+name = "nestjx-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+bytes.workspace = true
+http.workspace = true
+nestjx-core.workspace = true
+nestjx-di.workspace = true
+nestjx-edge.workspace = true
+nestjx-http.workspace = true
+nestjx-macros.workspace = true
+nestjx-router.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+jsonwebtoken = { version = "12.0.0", features = ["rust_crypto"] }
+tokio = { workspace = true, features = ["io-util"] }

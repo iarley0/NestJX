@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/*"]
+members = ["crates/*", "examples/native-rest-api"]
 resolver = "3"
 
 [workspace.package]
@@ -9,11 +9,20 @@ license = "MIT"
 
 [workspace.dependencies]
 nestjx-core = { path = "crates/nestjx-core" }
+nestjx-di = { path = "crates/nestjx-di" }
 nestjx-edge = { path = "crates/nestjx-edge" }
-nestjx-router = { path = "crates/nestjx-router" }
 nestjx-http = { path = "crates/nestjx-http" }
+nestjx-macros = { path = "crates/nestjx-macros" }
+nestjx-native = { path = "crates/nestjx-native" }
+nestjx-router = { path = "crates/nestjx-router" }
+base64 = "0.23.1"
 bytes = "1.12.2"
 http = "1.6.0"
+proc-macro2 = "1.0.107"
+quote = "1.0.47"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+syn = { version = "2.0.119", features = ["full"] }
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "sync", "time"] }
 thiserror = "2.0.21"
 
