@@ -20,7 +20,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "benchmarks/results"
-ADAPTERS = ("nestjs-express", "nestjs-fastify", "nestjs-node", "nestjx")
+ADAPTERS = ("nestjs-express", "nestjs-fastify", "nestjs-node", "nestjx", "nestjx-native")
+DEFAULT_ADAPTERS = tuple(a for a in ADAPTERS if a != "nestjx-native")
+NATIVE_SUPPORTED_SCENARIOS = ("json", "validate", "compression", "edge-offload")
+NATIVE_BENCH_BINARY = "target/release/nestjx-bench-native"
 PROFILES = ((0.5, 128), (0.5, 256), (1, 256), (1, 512), (2, 512), (2, 1024))
 SCENARIOS = ("small", "medium", "validate", "jwt", "postgres", "authenticated-postgres", "mixed")
 SPECS = {
@@ -93,6 +96,75 @@ def ensure_postgres():
     raise RuntimeError("PostgreSQL container did not become ready")
 
 
+def build_container_command(adapter, container_name, cpu, memory, env, node_image):
+    base = ["docker", "run", "-d", "--name", container_name, "--network", "host",
+            "--cpus", str(cpu), "--memory", f"{memory}m", "--memory-swap", f"{memory}m",
+            "-v", f"{ROOT}:/workspace:ro", "-w", "/workspace", *env]
+    if adapter == "nestjx-native":
+        return [*base, "--entrypoint", f"/workspace/{NATIVE_BENCH_BINARY}", node_image]
+    return [*base, node_image, "node", "benchmarks/dist/cost-efficiency/server.mjs", adapter]
+
+
+def preflight_native_binary(node_image, binary_rel=NATIVE_BENCH_BINARY):
+    result = subprocess.run(
+        ["docker", "run", "--rm", "-v", f"{ROOT}:/workspace:ro",
+         "--entrypoint", "ldd", node_image, f"/workspace/{binary_rel}"],
+        capture_output=True, text=True,
+    )
+    combined = (result.stdout or "") + "\n" + (result.stderr or "")
+    if "statically linked" in combined.lower() or "not a dynamic executable" in combined.lower():
+        return
+    if result.returncode != 0 or "not found" in combined.lower():
+        raise RuntimeError(
+            f"native binary {binary_rel} failed ldd preflight inside {node_image}:\n"
+            f"{combined.strip()}\n"
+            "Host glibc symbols may exceed the container's glibc. Build inside a matching container "
+            "(e.g., `rust:1-bookworm` or static musl via `rust:alpine`) and rerun with --skip-build."
+        )
+
+
+def event_loop_metrics_valid(adapter, event_loop):
+    if not isinstance(event_loop, dict) or "unavailable" in event_loop:
+        return False
+    if adapter == "nestjx-native":
+        return event_loop.get("runtime") == "native-rust"
+    return (
+        event_loop.get("eventLoopP50Ms") is not None
+        and event_loop.get("eventLoopP99Ms") is not None
+    )
+
+
+def validate_adapter_scenarios(adapters, scenarios):
+    if "nestjx-native" not in adapters:
+        return
+    unsupported = [s for s in scenarios if s not in NATIVE_SUPPORTED_SCENARIOS]
+    if unsupported:
+        supported_list = ", ".join(NATIVE_SUPPORTED_SCENARIOS)
+        unsupported_list = ", ".join(unsupported)
+        raise ValueError(
+            f"adapter 'nestjx-native' does not support scenario(s): {unsupported_list}. "
+            f"Supported native scenarios: {supported_list}"
+        )
+
+
+def scenario_variants(scenario, compression_levels, encodings=None):
+    if scenario not in ("compression", "edge-offload"):
+        return [(None, None)]
+    if encodings is None:
+        variants = [] if scenario == "edge-offload" else [(None, None)]
+        variants.extend((enc, level) for enc in ("gzip", "br") for level in compression_levels)
+        return variants
+    variants = []
+    for enc in encodings:
+        if enc == "identity":
+            if scenario == "edge-offload":
+                raise ValueError("edge-offload requires compressed encodings (gzip or br)")
+            variants.append((None, None))
+        else:
+            variants.extend((enc, level) for level in compression_levels)
+    return variants
+
+
 def measure(adapter, profile, scenario, rate, args, repetition, compression=None):
     cpu, memory = profile
     with socket.socket() as listener:
@@ -117,10 +189,7 @@ def measure(adapter, profile, scenario, rate, args, repetition, compression=None
         env += ["-e", "BENCH_EDGE=1"]
     if args.cpuset_cpus:
         env += ["--cpuset-cpus", args.cpuset_cpus]
-    command = ["docker", "run", "-d", "--name", container_name, "--network", "host",
-               "--cpus", str(cpu), "--memory", f"{memory}m", "--memory-swap", f"{memory}m",
-               "-v", f"{ROOT}:/workspace:ro", "-w", "/workspace", *env,
-               args.node_image, "node", "benchmarks/dist/cost-efficiency/server.mjs", adapter]
+    command = build_container_command(adapter, container_name, cpu, memory, env, args.node_image)
     try:
         run(command, capture_output=True)
         for _ in range(60):
@@ -211,10 +280,7 @@ def measure(adapter, profile, scenario, rate, args, repetition, compression=None
             and limits_applied
             and "memory.current" in after and "memory.peak" in after
             and proc.get("rssBytes") is not None
-            and isinstance(event_loop, dict)
-            and "unavailable" not in event_loop
-            and event_loop.get("eventLoopP50Ms") is not None
-            and event_loop.get("eventLoopP99Ms") is not None
+            and event_loop_metrics_valid(adapter, event_loop)
         )
         if edge:
             hits = event_loop.get("cacheHits")
@@ -464,7 +530,7 @@ def verify_edge(adapter, target, headers, encoding, level):
     for url, request_headers in ((target, headers), (public, {"accept-encoding": encoding})):
         _, response, _ = http(url, headers=request_headers)
         assert int(header_value(response, "x-ratelimit-remaining")) >= 0
-        if adapter == "nestjx" and url == public:
+        if adapter in ("nestjx", "nestjx-native") and url == public:
             assert header_value(response, "x-nestjx-cache") == "HIT"
     return private
 
@@ -498,7 +564,7 @@ def verify_compression(url, encoding, level, request_headers=None):
 def main():
     global JWT
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--adapters", nargs="+", choices=ADAPTERS, default=list(ADAPTERS))
+    parser.add_argument("--adapters", nargs="+", choices=ADAPTERS, default=list(DEFAULT_ADAPTERS))
     parser.add_argument("--profiles", nargs="+", type=int, default=list(range(6)), help="profile indices 0..5")
     parser.add_argument("--scenarios", nargs="+", choices=SPECS,
                         default=[*SCENARIOS, "compression"])
@@ -512,6 +578,8 @@ def main():
     parser.add_argument("--slo-p95", type=float, default=50)
     parser.add_argument("--slo-p99", type=float, default=100)
     parser.add_argument("--compression-levels", nargs="+", type=int, default=[1, 5, 9])
+    parser.add_argument("--encodings", nargs="+", choices=("identity", "gzip", "br"),
+                        help="Optional subset of encodings for compression/edge-offload scenarios")
     parser.add_argument("--monthly-requests", type=int)
     parser.add_argument("--cpu-usd-per-vcpu-hour", type=float)
     parser.add_argument("--memory-usd-per-gib-hour", type=float)
@@ -559,26 +627,49 @@ def main():
             parser.error("fixed-instance-usd-per-hour must be positive")
     if platform.system() != "Linux" or shutil.which("docker") is None or shutil.which("oha") is None:
         parser.error("requires Linux, Docker, and oha installed on the host")
+    if "edge-offload" in args.scenarios and args.encodings and "identity" in args.encodings:
+        parser.error("edge-offload requires compressed encodings (gzip or br)")
+    try:
+        validate_adapter_scenarios(args.adapters, args.scenarios)
+    except ValueError as error:
+        parser.error(str(error))
     if not args.skip_build:
-        run(["bun", "x", "tsc", "-p", "benchmarks"], cwd=ROOT)
+        if any(a != "nestjx-native" for a in args.adapters):
+            run(["bun", "x", "tsc", "-p", "benchmarks"], cwd=ROOT)
+        if "nestjx-native" in args.adapters:
+            run(["cargo", "build", "--release", "--locked", "-p", "nestjx-bench-native"], cwd=ROOT)
     args.oha_version = run(["oha", "--version"], capture_output=True).stdout.strip()
     arch_name = {"x86_64": "x64", "aarch64": "arm64"}.get(platform.machine())
     if not arch_name:
         parser.error(f"unsupported Linux architecture for native addon hash: {platform.machine()}")
     native_binary = f"packages/native/nestjx.linux-{arch_name}-gnu.node"
-    if not (ROOT / native_binary).is_file():
+    if any(a != "nestjx-native" for a in args.adapters) and not (ROOT / native_binary).is_file():
         parser.error(f"compiled native binary not found: {native_binary}")
+    if "nestjx-native" in args.adapters:
+        if not (ROOT / NATIVE_BENCH_BINARY).is_file():
+            parser.error(f"compiled nestjx-native benchmark binary not found: {NATIVE_BENCH_BINARY}")
+        preflight_native_binary(args.node_image, NATIVE_BENCH_BINARY)
     if any(s in args.scenarios for s in ("postgres", "authenticated-postgres", "mixed")):
         args.database_url = args.database_url or ensure_postgres()
+    binary_hash_paths = []
+    if (ROOT / native_binary).is_file():
+        binary_hash_paths.append(native_binary)
+    if (ROOT / "benchmarks/dist/cost-efficiency/server.mjs").is_file():
+        binary_hash_paths.append("benchmarks/dist/cost-efficiency/server.mjs")
+    if (ROOT / NATIVE_BENCH_BINARY).is_file():
+        binary_hash_paths.append(NATIVE_BENCH_BINARY)
     build_info = {
         "sourceCommit": run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True).stdout.strip(),
         "workingTreeDirty": bool(run(["git", "status", "--porcelain"], cwd=ROOT,
                                      capture_output=True).stdout.strip()),
         "sourceFileHashes": {p: sha(ROOT / p) for p in (
             "package.json", "benchmarks/cost-efficiency/server.mts",
-            "benchmarks/cost-efficiency/run.py", "benchmarks/cost-efficiency/cost-model.py")},
-        "binaryHashes": {p: sha(ROOT / p) for p in (
-            native_binary, "benchmarks/dist/cost-efficiency/server.mjs")},
+            "benchmarks/cost-efficiency/run.py", "benchmarks/cost-efficiency/cost-model.py",
+            "benchmarks/cost-efficiency/native/Cargo.toml",
+            "benchmarks/cost-efficiency/native/src/lib.rs",
+            "benchmarks/cost-efficiency/native/src/main.rs")},
+        "binaryHashes": {p: sha(ROOT / p) for p in binary_hash_paths},
+        "nativeBenchBinary": NATIVE_BENCH_BINARY if "nestjx-native" in args.adapters else None,
         "runtime": run(["node", "--version"], capture_output=True).stdout.strip(),
         "nodeBinarySha256": sha(shutil.which("node")),
         "applicationRuntime": run(["docker", "run", "--rm", "--entrypoint", "node",
@@ -618,9 +709,7 @@ def main():
             if pi < 0 or pi >= len(PROFILES):
                 parser.error("profile indices must be 0..5")
             for scenario in args.scenarios:
-                variants = [] if scenario == "edge-offload" else [(None, None)]
-                if scenario in ("compression", "edge-offload"):
-                    variants.extend((enc, level) for enc in ("gzip", "br") for level in args.compression_levels)
+                variants = scenario_variants(scenario, args.compression_levels, args.encodings)
                 for encoding, level in variants:
                     args.compression_level = level if level is not None else args.compression_levels[0]
                     records.extend(ramp(adapter, PROFILES[pi], scenario, args, build_info["slo"],

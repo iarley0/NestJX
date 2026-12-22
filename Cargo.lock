@@ -940,6 +940,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "nestjx-bench-native"
+version = "0.6.0"
+dependencies = [
+ "flate2",
+ "jsonwebtoken",
+ "nestjx-native",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "nestjx-cli"
+version = "0.6.0"
+
+[[package]]
 name = "nestjx-core"
 version = "0.6.0"
 dependencies = [

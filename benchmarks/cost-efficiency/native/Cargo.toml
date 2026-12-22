@@ -1,0 +1,20 @@
+[package]
+name = "nestjx-bench-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Pure-Rust NestJX benchmark server with route parity to benchmarks/cost-efficiency/server.mts"
+
+[lints]
+workspace = true
+
+[dependencies]
+nestjx-native.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["signal"] }
+
+[dev-dependencies]
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+jsonwebtoken = { version = "12.0.0", features = ["rust_crypto"] }
+tokio = { workspace = true, features = ["io-util"] }

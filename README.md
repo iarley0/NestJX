@@ -127,6 +127,63 @@ Raw data: [cost-efficiency-20261221T233652544110Z.json](benchmarks/results/cost-
 
 All four adapters saturated uncensored with zero errors and zero timeouts across all 48 passing samples. At 12,000 RPS on `nestjx`, two repetitions passed with 0 errors and 0 timeouts, while one repetition shed 66 of 359,979 requests with HTTP 503 under the default `maxConcurrentRequests: 128` cap, failing the zero-error SLO. These single-profile same-host runs exclude TLS and database I/O and do not imply broad infrastructure savings. See [infrastructure efficiency methodology](docs/infrastructure-efficiency.md), [historical closed-loop benchmarks](docs/benchmarks.md), and [Phase 7 raw analysis](docs/performance.md).
 
+### Phase 5 four-tier comparison (`nestjx-native`, 1 vCPU / 256 MiB)
+
+All runs below compare `nestjs-express`, `nestjs-fastify`, `nestjx`, and pure-Rust `nestjx-native` under profile 2 (`1 vCPU / 256 MiB` cgroup v2) with `p95 <= 50 ms`, `p99 <= 100 ms`, zero unexpected errors, and zero timeouts. Values are medians at each adapter's highest all-pass rate.
+
+#### `GET /json` (30 s × 3 reps)
+
+Raw data: [cost-efficiency-20261222T190314611598Z.json](benchmarks/results/cost-efficiency-20261222T190314611598Z.json). 33/42 load samples passed SLO; rate ladder was `[8k, 12k, 16k, 20k, 24k, 80k, 100k, 120k]`.
+
+| Adapter | Max SLO RPS | Next step | p95 / p99 (ms) | Peak mem (MiB) | CPU (s/1M) |
+| --- | ---: | --- | ---: | ---: | ---: |
+| `nestjs-express` | 8,000 | 1/3 at 12,000 | 0.95 / 1.43 | 79.8 | 80.4 |
+| `nestjs-fastify` | 16,000 | 0/3 at 20,000 | 1.45 / 23.39 | 89.5 | 47.0 |
+| `nestjx` | 8,000 | 1/3 at 12,000 | 0.39 / 0.60 | 69.4 | 57.1 |
+| `nestjx-native` | 24,000 | 1/3 at 80,000 | 0.62 / 0.95 | 16.5 | 11.6 |
+
+> **Rate-ladder gap:** `nestjx-native` jumped directly from **24,000 → 80,000 RPS** without intermediate steps. At 80,000 RPS it passed 1/3 repetitions (0 errors, 0 timeouts; average p99 2,636.93 ms), so its true single-vCPU ceiling lies between 24k and 80k RPS.
+
+#### `POST /validate` (10 s × 2 reps)
+
+Raw data: [cost-efficiency-20261222T190955654153Z.json](benchmarks/results/cost-efficiency-20261222T190955654153Z.json). Ladder: `[4k, 8k, 12k, 16k, 20k]`.
+
+| Adapter | Max SLO RPS | Next step | p95 / p99 (ms) | Peak mem (MiB) | CPU (s/1M) |
+| --- | ---: | --- | ---: | ---: | ---: |
+| `nestjs-express` | none | 1/2 at 4,000 | — | — | — |
+| `nestjs-fastify` | 8,000 | 0/2 at 12,000 | 6.12 / 17.95 | 90.6 | 99.5 |
+| `nestjx` | none | 0/2 at 4,000 | — | — | — |
+| `nestjx-native` | 20,000+ | right-censored (ladder cap) | 0.51 / 0.70 | 16.6 | 13.4 |
+
+#### `compression` gzip level 5 (10 s × 2 reps)
+
+Raw data: [cost-efficiency-20261222T191933190368Z.json](benchmarks/results/cost-efficiency-20261222T191933190368Z.json). Ladder: `[400, 800, 1200, 1600, 2000, 2400]`.
+
+| Adapter | Max SLO RPS | Next step | p95 / p99 (ms) | Peak mem (MiB) | CPU (s/1M) |
+| --- | ---: | --- | ---: | ---: | ---: |
+| `nestjs-express` | 400 | 1/2 at 800 | 0.85 / 1.30 | 80.5 | 979.6 |
+| `nestjs-fastify` | 1,200 | 0/2 at 1,600 | 0.78 / 2.33 | 86.8 | 587.0 |
+| `nestjx` | 2,000 | 1/2 at 2,400 | 2.93 / 13.74 | 90.1 | 475.1 |
+| `nestjx-native` | 2,400+ | right-censored (ladder cap) | 1.01 / 1.24 | 18.2 | 234.6 |
+
+#### `edge-offload` gzip + br level 5 (10 s × 2 reps)
+
+Raw data: [cost-efficiency-20261222T193618933590Z.json](benchmarks/results/cost-efficiency-20261222T193618933590Z.json). Ladder: `[400, 800, 1200, 1600, 2000, 2400]`.
+
+| Adapter | gzip max RPS | gzip p95 / p99 (ms) | gzip peak mem (MiB) | gzip CPU (s/1M) | br max RPS | br p95 / p99 (ms) | br peak mem (MiB) | br CPU (s/1M) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `nestjs-express` | 800 | 1.14 / 2.10 | 81.1 | 949.9 | 800 | 1.06 / 1.78 | 97.4 | 1,023.6 |
+| `nestjs-fastify` | 1,600 | 31.16 / 43.41 | 101.8 | 552.8 | 1,200 | 16.19 / 26.81 | 93.5 | 767.5 |
+| `nestjx` | 1,600 | 9.23 / 22.34 | 71.9 | 592.3 | 400 | 2.08 / 3.50 | 70.2 | 1,096.5 |
+| `nestjx-native` | 1,200 | 2.15 / 3.72 | 18.3 | 475.4 | 2,400+ (right-censored) | 1.47 / 1.86 | 19.7 | 358.0 |
+
+> **Methodology caveats (Phase 5):**
+> - **Dirty working tree metadata:** Three of the four Phase 5 JSON files record `workingTreeDirty=true` (all except the initial `/json` run), though all source/binary hashes match the committed files.
+> - **Warmup & repetition window:** `/json` used a **5 s warmup**, while `validate`, `compression`, and `edge-offload` used a **3 s warmup** (vs. **5 s** in Phase 3) and **10 s × 2 reps** (vs. **30 s × 3 reps** in prior `edge-offload` runs), which increases run-to-run variability.
+> - **Ladder bounds:** `/validate` starts at **4,000 RPS**, leaving lower ceilings for `nestjs-express` and `nestjx` unresolved. On `/json`, `nestjx-native` at 80,000 RPS attained **58,993 RPS** in repetition 3 and the **2,636.93 ms** p99 cited above is the **mean** across repetitions (not median).
+> - **Excluded adapter:** `nestjs-node` was excluded from the Phase 5 four-tier comparison.
+> - **Build path (non-blocking):** `nestjx` builds/runs target `target/debug` or `target/release` via `cargo`; see `crates/nestjx-cli/src/build.rs`.
+
 - [Architecture](docs/architecture.md) and [threading model](docs/threading-model.md)
 - [Migration guide](docs/migration.md) and [adapter API](packages/platform-rust/README.md)
 - [Security](SECURITY.md) and [changelog](CHANGELOG.md)

@@ -1,0 +1,15 @@
+[package]
+name = "nestjx-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CLI for scaffolding, developing, and building pure-Rust NestJX applications"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "nestjx"
+path = "src/main.rs"
+
+[dependencies]
