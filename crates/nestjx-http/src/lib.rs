@@ -140,16 +140,19 @@ fn compress(
     let compressed = match encoding {
         CompressionEncoding::Gzip => {
             use std::io::Write;
+            let mut output = Vec::with_capacity(body.len());
             let mut encoder =
-                flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::new(level));
+                flate2::write::GzEncoder::new(&mut output, flate2::Compression::new(level.min(9)));
             encoder.write_all(&body).map_err(|_| ())?;
-            Bytes::from(encoder.finish().map_err(|_| ())?)
+            encoder.finish().map_err(|_| ())?;
+            Bytes::from(output)
         }
         CompressionEncoding::Brotli => {
             use std::io::Write;
-            let mut output = Vec::new();
+            let mut output = Vec::with_capacity(body.len());
             {
-                let mut encoder = brotli::CompressorWriter::new(&mut output, 4096, level, 22);
+                let mut encoder =
+                    brotli::CompressorWriter::new(&mut output, 4096, level.min(11), 22);
                 encoder.write_all(&body).map_err(|_| ())?;
             }
             Bytes::from(output)
@@ -162,7 +165,7 @@ fn compress(
                 8..=10 => zstd_codec::Level::Best,
                 _ => zstd_codec::Level::Max,
             };
-            let mut output = Vec::new();
+            let mut output = Vec::with_capacity(body.len());
             zstd_codec::Encoder::new(level).compress(&body, &mut output);
             Bytes::from(output)
         }
