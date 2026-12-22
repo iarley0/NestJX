@@ -21,7 +21,7 @@
 - The `/json` rate ladder jumped directly from `24,000` to `80,000` RPS for `nestjx-native`; intermediate steps (`32k`, `48k`, `64k`) are recommended in a future run to pinpoint the exact native ceiling.
 - `validate`, `compression` (gzip), and `edge-offload` (gzip + br) were run at 10 s × 2 reps to finish Phase 5 promptly; re-running at 30 s × 3 reps with higher upper bounds for `nestjx-native` would remove the right-censoring on `validate` (20k+), `compression` gzip (2,400+), and `edge-offload` br (2,400+).
 - Three of the four Phase 5 JSONs record `workingTreeDirty=true` despite identical source/binary hashes.
-- Phase 5 runs used a 3 s warmup (vs. 5 s in Phase 3), and `edge-offload` used 10 s × 2 reps (vs. 30 s × 3 reps in prior runs), increasing variability.
+- `/json` used a 5 s warmup, while `validate`, `compression`, and `edge-offload` used a 3 s warmup (vs. 5 s in Phase 3), and `edge-offload` used 10 s × 2 reps (vs. 30 s × 3 reps in prior runs), increasing variability.
 - `/validate` starts at 4,000 RPS, leaving lower ceilings for `nestjs-express` and `nestjx` unresolved.
 - On `/json`, `nestjx-native` at 80,000 RPS attained only 58,993 RPS in rep 3; the 2,636.93 ms p99 is a mean across reps rather than a median.
 - `nestjs-node` is excluded from the Phase 5 four-tier comparison.
