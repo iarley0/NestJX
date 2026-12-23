@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.7.0](https://github.com/iarley0/NestJX/compare/v0.6.0...v0.7.0) (2026-12-23)
+
+
+### Features
+
+* add cost-efficiency benchmark results (4-tier data) ([91f82ba](https://github.com/iarley0/NestJX/commit/91f82ba014946e55fe6a9e1b89e222ad4472d1d4))
+* **cli,bench:** add nestjx CLI and native Rust benchmark harness ([cf0fa2d](https://github.com/iarley0/NestJX/commit/cf0fa2d030ce3fb71d5e415a5bd60e9ebb0eb729))
+* **cli,bench:** Phase 5 CLI and four-tier ladder benchmarks ([0fefff6](https://github.com/iarley0/NestJX/commit/0fefff64d477cb8633ed688a1b29f88e693cd5db))
+* **edge:** offload JWT verification, rate limiting and public response caching (Phase 2) ([dc8e8cc](https://github.com/iarley0/NestJX/commit/dc8e8cc8ed58e429f9c3094ab31d0280e279cc6c))
+* **edge:** verify JWTs, rate limit and cache public responses in Rust ([7e40cf3](https://github.com/iarley0/NestJX/commit/7e40cf3783b167ca962b67ed653d11d534884f2e))
+* **http:** add an opt-in Rust edge pipeline and route metadata ([8985028](https://github.com/iarley0/NestJX/commit/898502858a0f0e49bb90c4c1ed5953262cb7fa73))
+* **http:** add route metadata and a Rust edge pipeline (Phase 1) ([fe8ba61](https://github.com/iarley0/NestJX/commit/fe8ba61ac096e094c57b812f3e768cca750ef22f))
+* **native:** implement Phase 4 pure-Rust NestJX framework crates and example ([61502cf](https://github.com/iarley0/NestJX/commit/61502cf809f628c5b64f4c1a6add2fef0d71d3d5))
+* **native:** Phase 4 pure-Rust NestJX framework crates and example ([3b8fa21](https://github.com/iarley0/NestJX/commit/3b8fa212d11a2790f6adcbe1de0ce9adf56d3f71))
+
+
+### Bug Fixes
+
+* **bench,cli,docs:** address PR [#17](https://github.com/iarley0/NestJX/issues/17) independent review findings ([32ce397](https://github.com/iarley0/NestJX/commit/32ce397bafb6d9e6ba81cd7278d8e3368bbcc113))
+
+
+### Performance Improvements
+
+* **benchmarks:** 30s SLO-ramp edge-offload benchmarks and evidence-backed README ([a1f1614](https://github.com/iarley0/NestJX/commit/a1f1614c66a51c3b9d7daea89a6531c5780b2e74))
+* **benchmarks:** add SLO ramp and edge-offload comparison to cost-efficiency suite ([0977772](https://github.com/iarley0/NestJX/commit/09777726276bee6cc0f14163f0b4631781277012))
+* **benchmarks:** record reproducible 30s edge-offload results ([9ea880d](https://github.com/iarley0/NestJX/commit/9ea880d430c2dca0ba0b41fb12c3075fb9107a3a))
+* **benchmarks:** replace /json results with zero-error SLO run ([880a051](https://github.com/iarley0/NestJX/commit/880a05110c84fdf6334ee4c5a845a0630bea138e))
+* **benchmarks:** require zero errors and timeouts for passing SLO runs ([e991d26](https://github.com/iarley0/NestJX/commit/e991d2609a1e8ce5ef29be4da66c8bba4de52b1a))
+* **http:** use zlib-rs gzip backend and preallocate compression buffers ([96b221c](https://github.com/iarley0/NestJX/commit/96b221c047a8f48aef02ad75fdd28ba98f235e8f))
+
 ## [0.6.0](https://github.com/iarley0/NestJX/compare/v0.5.0...v0.6.0) (2026-12-21)
 
 

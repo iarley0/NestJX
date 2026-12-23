@@ -1,6 +1,6 @@
 {
   "name": "nestjx",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -26,7 +26,7 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "@nestjx/native": "0.6.0",
+    "@nestjx/native": "0.7.0",
     "cors": "2.8.6",
     "path-to-regexp": "8.4.2"
   },
