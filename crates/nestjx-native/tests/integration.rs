@@ -636,6 +636,61 @@ async fn edge_pipeline_jwt_rate_limit_cache_and_public_openapi_docs() -> TestRes
 }
 
 #[tokio::test]
+async fn edge_cache_hit_with_gzip_compression_roundtrips_payload() -> TestResult {
+    let app = NestJxApp::create::<EdgeModule>()?
+        .edge_jwt(JwtConfig::hs256([9u8; 32], "nestjx-issuer", "nestjx-aud"))
+        .edge_cache(CacheConfig {
+            max_bytes: 1024 * 64,
+        })
+        .compression(CompressionConfig {
+            encodings: vec![CompressionEncoding::Gzip],
+            threshold: 1,
+            level: 5,
+        });
+
+    let running = app.listen(localhost_ephemeral()).await?;
+    let addr = running.address();
+
+    let decode = |body: &[u8]| -> TestResult<serde_json::Value> {
+        let mut decoder = GzDecoder::new(body);
+        let mut decoded = String::new();
+        decoder.read_to_string(&mut decoded)?;
+        Ok(serde_json::from_str(&decoded)?)
+    };
+
+    let miss = send_http(
+        addr,
+        "GET",
+        "/edge/cached",
+        &[("Accept-Encoding", "gzip")],
+        b"",
+    )
+    .await?;
+    assert_eq!(miss.status, 200);
+    assert_eq!(miss.header("x-nestjx-cache"), Some("MISS"));
+    assert_eq!(miss.header("content-encoding"), Some("gzip"));
+    let miss_json = decode(&miss.body)?;
+    assert_eq!(miss_json["calls"], 1);
+
+    let hit = send_http(
+        addr,
+        "GET",
+        "/edge/cached",
+        &[("Accept-Encoding", "gzip")],
+        b"",
+    )
+    .await?;
+    assert_eq!(hit.status, 200);
+    assert_eq!(hit.header("x-nestjx-cache"), Some("HIT"));
+    assert_eq!(hit.header("content-encoding"), Some("gzip"));
+    assert_eq!(decode(&hit.body)?, miss_json);
+    assert_eq!(running.container().resolve::<CounterService>()?.count(), 1);
+
+    running.stop().await?;
+    Ok(())
+}
+
+#[tokio::test]
 async fn rejects_misconfigured_edge_routes_at_startup() -> TestResult {
     // EdgeModule has auth = true and cache_ttl_ms = 60_000 -> missing edge_jwt must fail.
     let err = NestJxApp::create::<EdgeModule>()?

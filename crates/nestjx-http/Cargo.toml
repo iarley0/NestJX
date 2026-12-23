@@ -20,7 +20,7 @@ rustls = { version = "0.23.49", default-features = false, features = ["ring", "s
 tokio-rustls = { version = "0.26.6", default-features = false }
 tokio.workspace = true
 tracing = { version = "0.1.45", default-features = false }
-flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
 brotli = "9.1.6"
 zstd-codec = "0.11.5"
 
