@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NestJX — Keep NestJS. Or drop V8 completely.</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #121215;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .editorial-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    .code-tab {
+      position: relative;
+      color: #71717a;
+      transition: color 0.15s ease;
+    }
+
+    .code-tab:hover {
+      color: #d4d4d8;
+    }
+
+    .code-tab[aria-selected="true"] {
+      color: #fafafa;
+    }
+
+    .code-tab[aria-selected="true"]::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background-color: #f97316;
+    }
+
+    .pill-btn[aria-pressed="true"] {
+      background-color: rgba(249, 115, 22, 0.14);
+      border-color: rgba(249, 115, 22, 0.65);
+      color: #fdba74;
+    }
+
+    .metric-btn[aria-pressed="true"] {
+      background-color: #27272c;
+      border-color: #52525b;
+      color: #ffffff;
+    }
+
+    .pipeline-node {
+      transition: border-color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .pipeline-node.active {
+      border-color: rgba(249, 115, 22, 0.75);
+      background-color: rgba(249, 115, 22, 0.1);
+    }
+
+    .pipeline-node.shortcircuit {
+      border-color: rgba(16, 185, 129, 0.85);
+      background-color: rgba(16, 185, 129, 0.12);
+    }
+
+    .pipeline-node.skipped {
+      opacity: 0.34;
+      border-style: dashed;
+    }
+
+    /* Subtle syntax tinting */
+    .tok-kw { color: #fb923c; }
+    .tok-ty { color: #e4e4e7; font-weight: 500; }
+    .tok-str { color: #86efac; }
+    .tok-fn { color: #93c5fd; }
+    .tok-attr { color: #f59e0b; }
+    .tok-num { color: #c4b5fd; }
+    .tok-cmt { color: #71717a; }
+  </style>
+</head>
+<body class="antialiased selection:bg-orange-500/30 selection:text-orange-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-lg border border-emerald-500/40 bg-[#1a1a1f]/95 px-4 py-2.5 text-xs font-medium text-emerald-300 shadow-2xl backdrop-blur">
+    <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toast-text">Copied to clipboard</span>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 border-b border-white/[0.07] bg-[#121215]/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <!-- Minimal Orange JX Monogram (Reference Style) -->
+      <a href="#top" class="flex items-center gap-2.5 text-white">
+        <svg class="h-5 w-7 shrink-0" viewBox="0 0 36 24" fill="none" aria-hidden="true">
+          <path d="M10.8 3H14.6V14.2C14.6 18.6 11.7 21 7.1 21C4.5 21 2.4 20.1 1 18.6L3.4 15.9C4.4 16.9 5.5 17.5 7 17.5C9.4 17.5 10.8 16.2 10.8 13.7V3Z" fill="#F97316"/>
+          <path d="M18.2 3H22.6L26.5 9.1L30.4 3H34.8L28.8 11.8L35.2 21H30.7L26.5 14.5L22.3 21H17.8L24.2 11.8L18.2 3Z" fill="#F97316"/>
+        </svg>
+        <span class="text-[15px] font-bold tracking-tight text-white">NestJX</span>
+        <span class="hidden rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-zinc-400 sm:inline-block">v0.7.0</span>
+      </a>
+
+      <nav class="hidden items-center gap-7 text-[13px] font-medium text-zinc-400 md:flex">
+        <a href="#top" class="transition hover:text-white" data-i18n="nav_modes">Dual-Mode</a>
+        <a href="#benchmarks" class="transition hover:text-white" data-i18n="nav_benchmarks">Benchmarks</a>
+        <a href="#architecture" class="transition hover:text-white" data-i18n="nav_arch">Edge Pipeline</a>
+        <a href="#cli" class="transition hover:text-white" data-i18n="nav_cli">CLI &amp; Crates</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <div class="flex items-center rounded-md border border-white/10 bg-[#18181c] p-0.5 text-[11px] font-medium">
+          <button id="lang-en" type="button" class="rounded px-2 py-1 transition" aria-pressed="true">EN</button>
+          <button id="lang-pt" type="button" class="rounded px-2 py-1 transition" aria-pressed="false">PT</button>
+        </div>
+        <a href="https://github.com/iarley0/NestJX" target="_blank" rel="noopener noreferrer" class="hidden items-center gap-1.5 rounded-md border border-white/15 bg-[#18181c] px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-white/30 hover:text-white sm:inline-flex">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-2.02c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.06 11.06 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.07.78 2.15v3.19c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+        <a href="#cli" class="hidden rounded-md bg-orange-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-orange-400 sm:inline-block" data-i18n="nav_cta">Get Started</a>
+        <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" class="inline-flex items-center justify-center rounded-md border border-white/10 bg-[#18181c] p-2 text-zinc-300 hover:text-white md:hidden">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav -->
+    <div id="mobile-menu" class="hidden border-t border-white/[0.07] bg-[#121215] px-4 py-3 md:hidden">
+      <div class="flex flex-col gap-2.5 text-sm text-zinc-300">
+        <a href="#top" class="mobile-link py-1 hover:text-white" data-i18n="nav_modes">Dual-Mode</a>
+        <a href="#benchmarks" class="mobile-link py-1 hover:text-white" data-i18n="nav_benchmarks">Benchmarks</a>
+        <a href="#architecture" class="mobile-link py-1 hover:text-white" data-i18n="nav_arch">Edge Pipeline</a>
+        <a href="#cli" class="mobile-link py-1 hover:text-white" data-i18n="nav_cli">CLI &amp; Crates</a>
+        <a href="https://github.com/iarley0/NestJX" target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex w-fit items-center gap-1.5 rounded-md border border-white/15 bg-[#18181c] px-3 py-1.5 text-xs font-medium text-white">GitHub Repository</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Asymmetric Minimal Editorial Hero (Direction E) -->
+    <section class="editorial-grid border-b border-white/[0.07]">
+      <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:py-24">
+        <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <!-- Left Copy -->
+          <div class="lg:col-span-6">
+            <div class="inline-flex items-center rounded border border-orange-500/30 bg-orange-500/[0.08] px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider text-orange-300" data-i18n="hero_badge">
+              NESTJX ENGINE · THE SPEED OF RUST. THE DX OF NESTJS.
+            </div>
+            <h1 class="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl" data-i18n="hero_title">
+              Keep NestJS.<br />Or drop V8 completely.
+            </h1>
+            <p class="mt-5 max-w-xl text-[15px] leading-relaxed text-zinc-400 sm:text-base" data-i18n="hero_subtitle">
+              Accelerate existing NestJS APIs by offloading TLS, HTTP/2, <code class="text-zinc-200">zlib-rs</code> compression, JWT auth, rate limiting, and caching to Rust before V8 — or ship a standalone 100% Rust backend in a <strong class="text-zinc-200">7.46 MiB</strong> binary.
+            </p>
+
+            <div class="mt-7 flex flex-wrap items-center gap-3">
+              <a href="#cli" class="inline-flex items-center gap-1.5 rounded-md bg-orange-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-orange-400">
+                <span data-i18n="cta_quickstart">Quickstart</span>
+                <span aria-hidden="true">→</span>
+              </a>
+              <a href="#benchmarks" class="inline-flex items-center rounded-md border border-white/15 bg-[#18181c] px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:text-white" data-i18n="cta_benchmarks">
+                Benchmarks
+              </a>
+            </div>
+
+            <div class="mt-7 flex flex-wrap gap-2 text-xs text-zinc-400">
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#16161a] px-3 py-1">
+                <span class="text-emerald-400">✓</span> <span data-i18n="chip_1">Zero-rewrite offload</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#16161a] px-3 py-1">
+                <span class="text-emerald-400">✓</span> <span data-i18n="chip_2">4x+ Fastify throughput</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#16161a] px-3 py-1">
+                <span class="text-emerald-400">✓</span> <span data-i18n="chip_3">16.7 MiB peak RAM</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Right Elevated macOS-Style Interactive Dual-Mode Code Window -->
+          <div class="lg:col-span-6">
+            <div class="overflow-hidden rounded-xl border border-white/[0.1] bg-[#16161a] shadow-2xl shadow-black/50">
+              <!-- Window Chrome + Tabs -->
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] bg-[#1a1a1f] px-4 pt-2.5">
+                <div class="flex items-center gap-5">
+                  <div class="mb-2.5 hidden items-center gap-1.5 sm:flex" aria-hidden="true">
+                    <span class="h-2.5 w-2.5 rounded-full bg-zinc-700"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-zinc-700"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-zinc-700"></span>
+                  </div>
+                  <div role="tablist" aria-label="Code mode switcher" class="flex items-center gap-5 text-xs font-mono">
+                    <button id="tab-offload" role="tab" type="button" aria-selected="true" class="code-tab pb-2.5">src/main.ts · Offload</button>
+                    <button id="tab-native" role="tab" type="button" aria-selected="false" class="code-tab pb-2.5">src/main.rs · Native</button>
+                  </div>
+                </div>
+                <button id="code-copy-btn" type="button" class="mb-2 rounded border border-white/10 bg-[#121215] px-2 py-0.5 font-sans text-[11px] font-medium text-zinc-400 transition hover:border-orange-500/60 hover:text-white" data-i18n="btn_copy">Copy</button>
+              </div>
+
+              <!-- Code Body -->
+              <div class="overflow-x-auto bg-[#131317] p-5">
+                <pre class="text-xs leading-6 sm:text-[12.5px]"><code id="hero-code-view"></code></pre>
+              </div>
+
+              <!-- Mode Footer Caption -->
+              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] bg-[#18181c] px-4 py-2.5 text-[11px]">
+                <span id="hero-code-caption" class="text-zinc-400"></span>
+                <span id="hero-code-metric" class="font-mono font-medium text-orange-300"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full-Width 4-Stat Typographic Strip (Direction E Signature) -->
+    <section class="border-b border-white/[0.07] bg-[#141418]">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="grid grid-cols-2 divide-y divide-white/[0.07] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          <div class="py-7 sm:px-6 sm:first:pl-0">
+            <div class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">60,000+ RPS</div>
+            <div class="mt-1 text-xs text-zinc-400" data-i18n="stat1_sub">Native GET /json · 1 vCPU</div>
+          </div>
+          <div class="py-7 pl-4 sm:px-6">
+            <div class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">16.7 MiB RAM</div>
+            <div class="mt-1 text-xs text-zinc-400" data-i18n="stat2_sub">81% less than Fastify</div>
+          </div>
+          <div class="py-7 sm:px-6">
+            <div class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">1.19 ms p99</div>
+            <div class="mt-1 text-xs text-zinc-400" data-i18n="stat3_sub">27x lower · Brotli edge-offload</div>
+          </div>
+          <div class="py-7 pl-4 sm:px-6 sm:last:pr-0">
+            <div class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">7.46 MiB ELF</div>
+            <div class="mt-1 text-xs text-zinc-400" data-i18n="stat4_sub">Single Linux x64 binary</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Tier Performance Benchmark Explorer -->
+    <section id="benchmarks" class="border-b border-white/[0.07] py-16 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div class="max-w-2xl">
+            <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-orange-400" data-i18n="bench_eyebrow">Performance Benchmark · Phase 6 Verified</div>
+            <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl" data-i18n="bench_title">Four-tier ladder on 1 vCPU / 256 MiB</h2>
+            <p class="mt-2 text-sm leading-relaxed text-zinc-400" data-i18n="bench_subtitle">
+              Docker cgroup v2 (<strong class="text-zinc-200">1 vCPU / 256 MiB</strong>), 5s warmup, 30s × 3 reps, zero-error/zero-timeout SLO. Every JSON records <code class="text-zinc-200">workingTreeDirty: false</code> on commit <code class="text-orange-300">96b221c</code>+ (<code class="text-zinc-200">zlib-rs</code>).
+            </p>
+          </div>
+          <div class="font-mono text-[11px] text-zinc-500" id="bench-source"></div>
+        </div>
+
+        <div class="mt-7 rounded-xl border border-white/[0.08] bg-[#16161a] p-4 sm:p-6">
+          <!-- Scenario & Metric Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] pb-4">
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Benchmark scenario">
+              <button type="button" data-scenario="edge_gzip" class="scenario-btn pill-btn rounded-md border border-white/10 bg-[#121215] px-3 py-1.5 text-xs font-medium text-zinc-400 transition" aria-pressed="true">Edge-Offload (gzip L5)</button>
+              <button type="button" data-scenario="edge_br" class="scenario-btn pill-btn rounded-md border border-white/10 bg-[#121215] px-3 py-1.5 text-xs font-medium text-zinc-400 transition" aria-pressed="false">Edge-Offload (Brotli L5)</button>
+              <button type="button" data-scenario="json" class="scenario-btn pill-btn rounded-md border border-white/10 bg-[#121215] px-3 py-1.5 text-xs font-medium text-zinc-400 transition" aria-pressed="false">GET /json</button>
+              <button type="button" data-scenario="validate" class="scenario-btn pill-btn rounded-md border border-white/10 bg-[#121215] px-3 py-1.5 text-xs font-medium text-zinc-400 transition" aria-pressed="false">POST /validate</button>
+              <button type="button" data-scenario="compression" class="scenario-btn pill-btn rounded-md border border-white/10 bg-[#121215] px-3 py-1.5 text-xs font-medium text-zinc-400 transition" aria-pressed="false">Compression (gzip L5)</button>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Benchmark metric">
+              <button type="button" data-metric="rps" class="metric-btn rounded-md border border-white/10 bg-[#121215] px-2.5 py-1.5 text-xs font-medium text-zinc-400 transition" aria-pressed="true" data-i18n="m_rps">Max RPS</button>
+              <button type="button" data-metric="p99" class="metric-btn rounded-md border border-white/10 bg-[#121215] px-2.5 py-1.5 text-xs font-medium text-zinc-400 transition" aria-pressed="false" data-i18n="m_p99">p99 (ms)</button>
+              <button type="button" data-metric="ram" class="metric-btn rounded-md border border-white/10 bg-[#121215] px-2.5 py-1.5 text-xs font-medium text-zinc-400 transition" aria-pressed="false" data-i18n="m_ram">Peak RAM</button>
+              <button type="button" data-metric="cpu" class="metric-btn rounded-md border border-white/10 bg-[#121215] px-2.5 py-1.5 text-xs font-medium text-zinc-400 transition" aria-pressed="false" data-i18n="m_cpu">CPU / 1M</button>
+            </div>
+          </div>
+
+          <p id="bench-callout" class="mt-4 text-xs font-medium text-emerald-400 sm:text-[13px]"></p>
+
+          <!-- Chart -->
+          <div class="relative mt-3 h-72 w-full">
+            <canvas id="bench-chart"></canvas>
+          </div>
+
+          <!-- Table -->
+          <div class="mt-5 overflow-x-auto rounded-lg border border-white/[0.07] bg-[#121215]">
+            <table class="w-full min-w-[600px] border-collapse text-left text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-white/[0.07] font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                  <th class="px-4 py-3">Adapter</th>
+                  <th class="px-4 py-3 text-right">Max SLO RPS</th>
+                  <th class="px-4 py-3 text-right">p95 / p99 (ms)</th>
+                  <th class="px-4 py-3 text-right">Peak RAM (MiB)</th>
+                  <th class="px-4 py-3 text-right">CPU (s / 1M req)</th>
+                </tr>
+              </thead>
+              <tbody id="bench-tbody" class="divide-y divide-white/[0.06] font-mono text-xs sm:text-[13px]"></tbody>
+            </table>
+          </div>
+          <p id="bench-footnote" class="mt-3 text-[11px] leading-relaxed text-zinc-500"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Edge Pipeline Short-Circuit Simulator -->
+    <section id="architecture" class="border-b border-white/[0.07] py-16 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="max-w-2xl">
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-orange-400" data-i18n="arch_eyebrow">Zero-Crossing Edge Pipeline</div>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl" data-i18n="arch_title">Protect V8 before a single JS callback runs</h2>
+          <p class="mt-2 text-sm leading-relaxed text-zinc-400" data-i18n="arch_subtitle">
+            Simulate how <code class="text-zinc-200">nestjx-http</code> and <code class="text-zinc-200">nestjx-edge</code> short-circuit bursts, invalid JWTs, and public cache hits directly in Rust.
+          </p>
+        </div>
+
+        <div class="mt-6 flex flex-wrap gap-2" role="group" aria-label="Edge pipeline simulation">
+          <button type="button" data-sim="rate_limit" class="sim-btn pill-btn rounded-md border border-white/10 bg-[#16161a] px-3.5 py-2 text-xs font-medium text-zinc-300 transition" aria-pressed="true" data-i18n="sim_429">1. Rate Limit Burst (429)</button>
+          <button type="button" data-sim="bad_jwt" class="sim-btn pill-btn rounded-md border border-white/10 bg-[#16161a] px-3.5 py-2 text-xs font-medium text-zinc-300 transition" aria-pressed="false" data-i18n="sim_401">2. Invalid JWT (401)</button>
+          <button type="button" data-sim="cache_hit" class="sim-btn pill-btn rounded-md border border-white/10 bg-[#16161a] px-3.5 py-2 text-xs font-medium text-zinc-300 transition" aria-pressed="false" data-i18n="sim_hit">3. Cache Hit (200)</button>
+          <button type="button" data-sim="full_pass" class="sim-btn pill-btn rounded-md border border-white/10 bg-[#16161a] px-3.5 py-2 text-xs font-medium text-zinc-300 transition" aria-pressed="false" data-i18n="sim_pass">4. Authenticated Request (200)</button>
+        </div>
+
+        <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <div id="node-ingress" class="pipeline-node rounded-lg border border-white/[0.08] bg-[#16161a] p-4">
+            <div class="font-mono text-[10px] uppercase text-zinc-500">01 · nestjx-http</div>
+            <div class="mt-1 text-sm font-semibold text-white">Ingress</div>
+            <div class="mt-1 text-xs text-zinc-400">TLS, Request ID, sanitize</div>
+          </div>
+          <div id="node-ratelimit" class="pipeline-node rounded-lg border border-white/[0.08] bg-[#16161a] p-4">
+            <div class="font-mono text-[10px] uppercase text-zinc-500">02 · nestjx-edge</div>
+            <div class="mt-1 text-sm font-semibold text-white">RateLimit</div>
+            <div class="mt-1 text-xs text-zinc-400">Token bucket (dashmap)</div>
+          </div>
+          <div id="node-jwt" class="pipeline-node rounded-lg border border-white/[0.08] bg-[#16161a] p-4">
+            <div class="font-mono text-[10px] uppercase text-zinc-500">03 · nestjx-edge</div>
+            <div class="mt-1 text-sm font-semibold text-white">JwtAuth</div>
+            <div class="mt-1 text-xs text-zinc-400">HS256/RS256/EdDSA</div>
+          </div>
+          <div id="node-cache" class="pipeline-node rounded-lg border border-white/[0.08] bg-[#16161a] p-4">
+            <div class="font-mono text-[10px] uppercase text-zinc-500">04 · nestjx-edge</div>
+            <div class="mt-1 text-sm font-semibold text-white">Cache</div>
+            <div class="mt-1 text-xs text-zinc-400">Bounded TTL GET/HEAD</div>
+          </div>
+          <div id="node-handler" class="pipeline-node rounded-lg border border-white/[0.08] bg-[#16161a] p-4">
+            <div class="font-mono text-[10px] uppercase text-zinc-500">05 · Dispatch</div>
+            <div class="mt-1 text-sm font-semibold text-white">Handler</div>
+            <div class="mt-1 text-xs text-zinc-400">NestJS or Native Rust</div>
+          </div>
+          <div id="node-compress" class="pipeline-node rounded-lg border border-white/[0.08] bg-[#16161a] p-4">
+            <div class="font-mono text-[10px] uppercase text-zinc-500">06 · Post-Edge</div>
+            <div class="mt-1 text-sm font-semibold text-white">zlib-rs</div>
+            <div class="mt-1 text-xs text-zinc-400">gzip / br / Prometheus</div>
+          </div>
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 gap-4 rounded-xl border border-white/[0.08] bg-[#16161a] p-5 md:grid-cols-3">
+          <div class="md:col-span-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="sim-status-badge" class="rounded bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300"></span>
+              <span id="sim-v8-badge" class="rounded border px-2.5 py-0.5 font-mono text-xs"></span>
+            </div>
+            <p id="sim-explanation" class="mt-3 text-sm leading-relaxed text-zinc-300"></p>
+          </div>
+          <div class="rounded-lg border border-white/[0.07] bg-[#121215] p-3.5 font-mono text-xs">
+            <div class="mb-1.5 text-[10px] uppercase tracking-wider text-zinc-500">Headers &amp; Prometheus</div>
+            <pre id="sim-headers" class="whitespace-pre-wrap leading-5 text-orange-300"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLI & 9-Crate Workspace -->
+    <section id="cli" class="py-16 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <!-- CLI -->
+          <div class="lg:col-span-6">
+            <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-orange-400">nestjx-cli</div>
+            <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl" data-i18n="cli_title">Three commands to a 7.46 MiB binary</h2>
+            <p class="mt-2 text-sm leading-relaxed text-zinc-400" data-i18n="cli_subtitle">
+              Scaffold a pure-Rust NestJX app with DI and <code class="text-zinc-200">/docs</code> OpenAPI, iterate with instant rebuilds, and build a single Linux x64 executable.
+            </p>
+
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex gap-1.5">
+                <button type="button" data-cli="new" class="cli-btn pill-btn rounded-md border border-white/10 bg-[#16161a] px-3 py-1.5 font-mono text-xs text-zinc-300 transition" aria-pressed="true">nestjx new</button>
+                <button type="button" data-cli="dev" class="cli-btn pill-btn rounded-md border border-white/10 bg-[#16161a] px-3 py-1.5 font-mono text-xs text-zinc-300 transition" aria-pressed="false">nestjx dev</button>
+                <button type="button" data-cli="build" class="cli-btn pill-btn rounded-md border border-white/10 bg-[#16161a] px-3 py-1.5 font-mono text-xs text-zinc-300 transition" aria-pressed="false">nestjx build</button>
+              </div>
+              <button id="cli-copy-btn" type="button" class="rounded-md border border-white/10 bg-[#16161a] px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:border-orange-500/60 hover:text-white" data-i18n="btn_copy">Copy</button>
+            </div>
+
+            <div class="mt-3 overflow-hidden rounded-xl border border-white/[0.08] bg-[#16161a]">
+              <div class="flex items-center justify-between border-b border-white/[0.07] bg-[#1a1a1f] px-4 py-2 font-mono text-[11px] text-zinc-500">
+                <span>linux x86_64</span>
+                <span class="text-emerald-400">exit 0</span>
+              </div>
+              <pre id="cli-output" class="overflow-x-auto bg-[#131317] p-4 font-mono text-xs leading-6 text-zinc-300"></pre>
+            </div>
+          </div>
+
+          <!-- 9 Crates -->
+          <div class="lg:col-span-6">
+            <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-orange-400" data-i18n="crates_eyebrow">Workspace Architecture</div>
+            <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl" data-i18n="crates_title">9 crates. Zero NAPI in the core.</h2>
+            <p class="mt-2 text-sm leading-relaxed text-zinc-400" data-i18n="crates_subtitle">
+              Only <code class="text-zinc-200">nestjx-napi</code> knows Node.js exists. Every core, edge, HTTP, DI, macro, and native crate compiles pure Rust.
+            </p>
+
+            <div class="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div class="rounded-lg border border-white/[0.08] bg-[#16161a] p-3.5">
+                <div class="font-mono text-xs font-semibold text-white">nestjx-core</div>
+                <div class="mt-1 text-[11px] text-zinc-400">HTTP types, RouteMeta, Metrics</div>
+              </div>
+              <div class="rounded-lg border border-white/[0.08] bg-[#16161a] p-3.5">
+                <div class="font-mono text-xs font-semibold text-white">nestjx-router</div>
+                <div class="mt-1 text-[11px] text-zinc-400">Radix tree + route policies</div>
+              </div>
+              <div class="rounded-lg border border-white/[0.08] bg-[#16161a] p-3.5">
+                <div class="font-mono text-xs font-semibold text-orange-300">nestjx-edge</div>
+                <div class="mt-1 text-[11px] text-zinc-400">JWT, RateLimit, ResponseCache</div>
+              </div>
+              <div class="rounded-lg border border-white/[0.08] bg-[#16161a] p-3.5">
+                <div class="font-mono text-xs font-semibold text-orange-300">nestjx-http</div>
+                <div class="mt-1 text-[11px] text-zinc-400">HTTP/1.1 &amp; 2, rustls, zlib-rs</div>
+              </div>
+              <div class="rounded-lg border border-white/[0.08] bg-[#16161a] p-3.5">
+                <div class="font-mono text-xs font-semibold text-emerald-300">nestjx-di</div>
+                <div class="mt-1 text-[11px] text-zinc-400">Typed Arc&lt;T&gt; DI container</div>
+              </div>
+              <div class="rounded-lg border border-white/[0.08] bg-[#16161a] p-3.5">
+                <div class="font-mono text-xs font-semibold text-emerald-300">nestjx-macros</div>
+                <div class="mt-1 text-[11px] text-zinc-400">#[module], #[controller], #[get]</div>
+              </div>
+              <div class="rounded-lg border border-white/[0.08] bg-[#16161a] p-3.5">
+                <div class="font-mono text-xs font-semibold text-emerald-300">nestjx-native</div>
+                <div class="mt-1 text-[11px] text-zinc-400">Pure-Rust runtime + /docs</div>
+              </div>
+              <div class="rounded-lg border border-white/[0.08] bg-[#16161a] p-3.5">
+                <div class="font-mono text-xs font-semibold text-emerald-300">nestjx-cli</div>
+                <div class="mt-1 text-[11px] text-zinc-400">new, dev, build release CLI</div>
+              </div>
+              <div class="rounded-lg border border-amber-500/30 bg-amber-500/[0.05] p-3.5">
+                <div class="font-mono text-xs font-semibold text-amber-300">nestjx-napi</div>
+                <div class="mt-1 text-[11px] text-zinc-400">Isolated NAPI-RS bridge</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/[0.07] bg-[#101013] py-9">
+    <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 text-xs text-zinc-500 sm:flex-row sm:items-center sm:px-6">
+      <div>
+        <div class="flex items-center gap-2 text-sm font-semibold text-zinc-200">
+          <svg class="h-4 w-5 shrink-0" viewBox="0 0 36 24" fill="none" aria-hidden="true">
+            <path d="M10.8 3H14.6V14.2C14.6 18.6 11.7 21 7.1 21C4.5 21 2.4 20.1 1 18.6L3.4 15.9C4.4 16.9 5.5 17.5 7 17.5C9.4 17.5 10.8 16.2 10.8 13.7V3Z" fill="#F97316"/>
+            <path d="M18.2 3H22.6L26.5 9.1L30.4 3H34.8L28.8 11.8L35.2 21H30.7L26.5 14.5L22.3 21H17.8L24.2 11.8L18.2 3Z" fill="#F97316"/>
+          </svg>
+          <span>NestJX</span>
+          <span class="font-mono text-xs font-normal text-zinc-500">· MIT License</span>
+        </div>
+        <p class="mt-1" data-i18n="footer_disclaimer">Independent, community-built Rust HTTP &amp; backend platform. Not officially affiliated with NestJS.</p>
+      </div>
+      <div class="flex items-center gap-5">
+        <a href="https://github.com/iarley0/NestJX" target="_blank" rel="noopener noreferrer" class="text-zinc-400 transition hover:text-white">GitHub</a>
+        <a href="https://github.com/iarley0/NestJX/tree/main/benchmarks/results" target="_blank" rel="noopener noreferrer" class="text-zinc-400 transition hover:text-white" data-i18n="footer_bench">Benchmark JSONs</a>
+        <a href="https://github.com/iarley0/NestJX/tree/main/examples" target="_blank" rel="noopener noreferrer" class="text-zinc-400 transition hover:text-white" data-i18n="footer_examples">Examples</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const i18n = {
+        en: {
+          nav_modes: 'Dual-Mode',
+          nav_benchmarks: 'Benchmarks',
+          nav_arch: 'Edge Pipeline',
+          nav_cli: 'CLI & Crates',
+          nav_cta: 'Get Started',
+          hero_badge: 'NESTJX ENGINE · THE SPEED OF RUST. THE DX OF NESTJS.',
+          hero_title: 'Keep NestJS.<br />Or drop V8 completely.',
+          hero_subtitle: 'Accelerate existing NestJS APIs by offloading TLS, HTTP/2, <code class="text-zinc-200">zlib-rs</code> compression, JWT auth, rate limiting, and caching to Rust before V8 — or ship a standalone 100% Rust backend in a <strong class="text-zinc-200">7.46 MiB</strong> binary.',
+          cta_quickstart: 'Quickstart',
+          cta_benchmarks: 'Benchmarks',
+          chip_1: 'Zero-rewrite offload',
+          chip_2: '4x+ Fastify throughput',
+          chip_3: '16.7 MiB peak RAM',
+          btn_copy: 'Copy',
+          stat1_sub: 'Native GET /json · 1 vCPU',
+          stat2_sub: '81% less than Fastify',
+          stat3_sub: '27x lower · Brotli edge-offload',
+          stat4_sub: 'Single Linux x64 binary',
+          bench_eyebrow: 'Performance Benchmark · Phase 6 Verified',
+          bench_title: 'Four-tier ladder on 1 vCPU / 256 MiB',
+          bench_subtitle: 'Docker cgroup v2 (<strong class="text-zinc-200">1 vCPU / 256 MiB</strong>), 5s warmup, 30s × 3 reps, zero-error/zero-timeout SLO. Every JSON records <code class="text-zinc-200">workingTreeDirty: false</code> on commit <code class="text-orange-300">96b221c</code>+ (<code class="text-zinc-200">zlib-rs</code>).',
+          m_rps: 'Max RPS',
+          m_p99: 'p99 (ms)',
+          m_ram: 'Peak RAM',
+          m_cpu: 'CPU / 1M',
+          arch_eyebrow: 'Zero-Crossing Edge Pipeline',
+          arch_title: 'Protect V8 before a single JS callback runs',
+          arch_subtitle: 'Simulate how <code class="text-zinc-200">nestjx-http</code> and <code class="text-zinc-200">nestjx-edge</code> short-circuit bursts, invalid JWTs, and public cache hits directly in Rust.',
+          sim_429: '1. Rate Limit Burst (429)',
+          sim_401: '2. Invalid JWT (401)',
+          sim_hit: '3. Cache Hit (200)',
+          sim_pass: '4. Authenticated Request (200)',
+          cli_title: 'Three commands to a 7.46 MiB binary',
+          cli_subtitle: 'Scaffold a pure-Rust NestJX app with DI and <code class="text-zinc-200">/docs</code> OpenAPI, iterate with instant rebuilds, and build a single Linux x64 executable.',
+          crates_eyebrow: 'Workspace Architecture',
+          crates_title: '9 crates. Zero NAPI in the core.',
+          crates_subtitle: 'Only <code class="text-zinc-200">nestjx-napi</code> knows Node.js exists. Every core, edge, HTTP, DI, macro, and native crate compiles pure Rust.',
+          footer_disclaimer: 'Independent, community-built Rust HTTP & backend platform. Not officially affiliated with NestJS.',
+          footer_bench: 'Benchmark JSONs',
+          footer_examples: 'Examples',
+          copied: 'Copied to clipboard'
+        },
+        pt: {
+          nav_modes: 'Dual-Mode',
+          nav_benchmarks: 'Benchmarks',
+          nav_arch: 'Pipeline Edge',
+          nav_cli: 'CLI & Crates',
+          nav_cta: 'Começar',
+          hero_badge: 'MOTOR NESTJX · VELOCIDADE DO RUST. DX DO NESTJS.',
+          hero_title: 'Mantenha o NestJS.<br />Ou saia do V8 de vez.',
+          hero_subtitle: 'Acelere APIs NestJS existentes movendo TLS, HTTP/2, compressão <code class="text-zinc-200">zlib-rs</code>, JWT, rate limit e cache para o Rust antes do V8 — ou publique um backend 100% Rust em um binário de <strong class="text-zinc-200">7,46 MiB</strong>.',
+          cta_quickstart: 'Quickstart',
+          cta_benchmarks: 'Benchmarks',
+          chip_1: 'Offload sem reescrita',
+          chip_2: '4x+ vazão vs Fastify',
+          chip_3: '16,7 MiB RAM de pico',
+          btn_copy: 'Copiar',
+          stat1_sub: 'GET /json nativo · 1 vCPU',
+          stat2_sub: '81% menos que Fastify',
+          stat3_sub: '27x menor · edge-offload Brotli',
+          stat4_sub: 'Binário único Linux x64',
+          bench_eyebrow: 'Benchmark de Performance · Fase 6 Verificada',
+          bench_title: 'Escada de 4 degraus em 1 vCPU / 256 MiB',
+          bench_subtitle: 'Docker cgroup v2 (<strong class="text-zinc-200">1 vCPU / 256 MiB</strong>), 5s warmup, 30s × 3 reps, SLO com zero erros/timeouts. Todos os JSONs registram <code class="text-zinc-200">workingTreeDirty: false</code> no commit <code class="text-orange-300">96b221c</code>+ (<code class="text-zinc-200">zlib-rs</code>).',
+          m_rps: 'RPS Máx',
+          m_p99: 'p99 (ms)',
+          m_ram: 'RAM Pico',
+          m_cpu: 'CPU / 1M',
+          arch_eyebrow: 'Pipeline Edge Zero-Crossing',
+          arch_title: 'Proteja o V8 antes de rodar qualquer callback JS',
+          arch_subtitle: 'Simule como o <code class="text-zinc-200">nestjx-http</code> e o <code class="text-zinc-200">nestjx-edge</code> barram bursts, JWTs inválidos e respondem cache HIT direto no Rust.',
+          sim_429: '1. Burst Rate Limit (429)',
+          sim_401: '2. JWT Inválido (401)',
+          sim_hit: '3. Cache HIT (200)',
+          sim_pass: '4. Requisição Autenticada (200)',
+          cli_title: 'Três comandos até um binário de 7,46 MiB',
+          cli_subtitle: 'Gere um app NestJX 100% Rust com DI e OpenAPI <code class="text-zinc-200">/docs</code>, desenvolva com rebuild instantâneo e compile um único executável Linux x64.',
+          crates_eyebrow: 'Arquitetura do Workspace',
+          crates_title: '9 crates. Zero NAPI no núcleo.',
+          crates_subtitle: 'Apenas <code class="text-zinc-200">nestjx-napi</code> conhece o Node.js. Todos os crates de core, edge, HTTP, DI, macros e runtime nativo compilam Rust puro.',
+          footer_disclaimer: 'Plataforma HTTP e backend em Rust independente e comunitária. Sem afiliação oficial com o NestJS.',
+          footer_bench: 'JSONs de Benchmark',
+          footer_examples: 'Exemplos',
+          copied: 'Copiado para a área de transferência'
+        }
+      };
+
+      const codeTabs = {
+        offload: {
+          caption: {
+            en: 'Drop-in NestJS adapter · Rust handles TLS, gzip/br, JWT, rate limit & cache',
+            pt: 'Adaptador drop-in para NestJS · Rust assume TLS, gzip/br, JWT, rate limit e cache'
+          },
+          metric: {
+            en: '2,000 RPS gzip · 1.19 ms p99 Brotli',
+            pt: '2.000 RPS gzip · 1,19 ms p99 Brotli'
+          },
+          raw: `import { NestFactory } from '@nestjs/core';
+import { RustAdapter } from 'nestjx';
+import { AppModule } from '@app/module';
+
+async function bootstrap() {
+  const adapter = new RustAdapter({
+    compression: { gzip: { level: 5 }, br: { level: 5 } },
+    edge: {
+      jwt: { secret: process.env.JWT_SECRET!, algorithms: ['HS256'] },
+      rateLimit: { requestsPerSecond: 100, burst: 200 },
+      cache: { maxBytes: 16 * 1024 * 1024, defaultTtlMs: 30_000 },
+    },
+  });
+
+  const app = await NestFactory.create(AppModule, adapter);
+  await app.listen(3000);
+}
+bootstrap();`,
+          html: `<span class="tok-kw">import</span> { NestFactory } <span class="tok-kw">from</span> <span class="tok-str">'@nestjs/core'</span>;
+<span class="tok-kw">import</span> { <span class="tok-ty">RustAdapter</span> } <span class="tok-kw">from</span> <span class="tok-str">'nestjx'</span>;
+<span class="tok-kw">import</span> { <span class="tok-ty">AppModule</span> } <span class="tok-kw">from</span> <span class="tok-str">'@app/module'</span>;
+
+<span class="tok-kw">async function</span> <span class="tok-fn">bootstrap</span>() {
+  <span class="tok-kw">const</span> adapter = <span class="tok-kw">new</span> <span class="tok-ty">RustAdapter</span>({
+    compression: { gzip: { level: <span class="tok-num">5</span> }, br: { level: <span class="tok-num">5</span> } },
+    edge: {
+      jwt: { secret: process.env.JWT_SECRET!, algorithms: [<span class="tok-str">'HS256'</span>] },
+      rateLimit: { requestsPerSecond: <span class="tok-num">100</span>, burst: <span class="tok-num">200</span> },
+      cache: { maxBytes: <span class="tok-num">16</span> * <span class="tok-num">1024</span> * <span class="tok-num">1024</span>, defaultTtlMs: <span class="tok-num">30_000</span> },
+    },
+  });
+
+  <span class="tok-kw">const</span> app = <span class="tok-kw">await</span> NestFactory.<span class="tok-fn">create</span>(AppModule, adapter);
+  <span class="tok-kw">await</span> app.<span class="tok-fn">listen</span>(<span class="tok-num">3000</span>);
+}
+<span class="tok-fn">bootstrap</span>();`
+        },
+        native: {
+          caption: {
+            en: '100% pure Rust · Modules, DI & automatic OpenAPI /docs in one binary',
+            pt: '100% Rust puro · Módulos, DI e OpenAPI /docs automático em um binário'
+          },
+          metric: {
+            en: '60,000+ RPS · 16.7 MiB RAM · 7.46 MiB ELF',
+            pt: '60.000+ RPS · 16,7 MiB RAM · 7,46 MiB ELF'
+          },
+          raw: `use std::sync::Arc;
+use nestjx_native::{controller, get, injectable, module, Json, NestJxApp, Path};
+
+#[injectable]
+#[derive(Default)]
+struct ItemsService;
+
+#[controller("/api/items")]
+struct ItemsController {
+    service: Arc<ItemsService>,
+}
+
+impl ItemsController {
+    #[get("/:id")]
+    async fn get_one(&self, Path(id): Path<u64>) -> Json<serde_json::Value> {
+        Json(serde_json::json!({ "id": id, "engine": "nestjx-native" }))
+    }
+}
+
+#[module(controllers = [ItemsController], providers = [ItemsService])]
+struct AppModule;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    NestJxApp::bootstrap::<AppModule>()?.with_openapi("/docs").listen("0.0.0.0:3001").await
+}`,
+          html: `<span class="tok-kw">use</span> std::sync::<span class="tok-ty">Arc</span>;
+<span class="tok-kw">use</span> nestjx_native::{controller, get, injectable, module, <span class="tok-ty">Json</span>, <span class="tok-ty">NestJxApp</span>, <span class="tok-ty">Path</span>};
+
+<span class="tok-attr">#[injectable]</span>
+<span class="tok-attr">#[derive(Default)]</span>
+<span class="tok-kw">struct</span> <span class="tok-ty">ItemsService</span>;
+
+<span class="tok-attr">#[controller(<span class="tok-str">"/api/items"</span>)]</span>
+<span class="tok-kw">struct</span> <span class="tok-ty">ItemsController</span> {
+    service: <span class="tok-ty">Arc</span>&lt;<span class="tok-ty">ItemsService</span>&gt;,
+}
+
+<span class="tok-kw">impl</span> <span class="tok-ty">ItemsController</span> {
+    <span class="tok-attr">#[get(<span class="tok-str">"/:id"</span>)]</span>
+    <span class="tok-kw">async fn</span> <span class="tok-fn">get_one</span>(&amp;self, <span class="tok-ty">Path</span>(id): <span class="tok-ty">Path</span>&lt;u64&gt;) -&gt; <span class="tok-ty">Json</span>&lt;serde_json::<span class="tok-ty">Value</span>&gt; {
+        <span class="tok-ty">Json</span>(serde_json::json!({ <span class="tok-str">"id"</span>: id, <span class="tok-str">"engine"</span>: <span class="tok-str">"nestjx-native"</span> }))
+    }
+}
+
+<span class="tok-attr">#[module(controllers = [ItemsController], providers = [ItemsService])]</span>
+<span class="tok-kw">struct</span> <span class="tok-ty">AppModule</span>;
+
+<span class="tok-attr">#[tokio::main]</span>
+<span class="tok-kw">async fn</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-ty">Result</span>&lt;(), <span class="tok-ty">Box</span>&lt;<span class="tok-kw">dyn</span> std::error::<span class="tok-ty">Error</span>&gt;&gt; {
+    <span class="tok-ty">NestJxApp</span>::<span class="tok-fn">bootstrap</span>::&lt;<span class="tok-ty">AppModule</span>&gt;()?.<span class="tok-fn">with_openapi</span>(<span class="tok-str">"/docs"</span>).<span class="tok-fn">listen</span>(<span class="tok-str">"0.0.0.0:3001"</span>).<span class="tok-kw">await</span>
+}`
+        }
+      };
+
+      const benchmarks = {
+        edge_gzip: {
+          source: 'cost-efficiency-20261223T195857250308Z.json · workingTreeDirty: false',
+          callout: {
+            en: 'NestJX Native hits 4,000+ RPS (2.5x+ Fastify, 27x lower p99, -66% CPU). NestJX Offload beats Fastify in RPS, p99 & CPU.',
+            pt: 'NestJX Native bate 4.000+ RPS (2,5x+ Fastify, p99 27x menor, -66% CPU). NestJX Offload vence Fastify em RPS, p99 e CPU.'
+          },
+          footnote: {
+            en: '25,122 B JSON catalog compressed with gzip level 5, token-bucket rate limiting, HS256 JWT on 80% (/catalog), 20% cache hits (/public). Ladder: [400..4,000]. nestjx-native hit the 4,000 RPS cap (right-censored).',
+            pt: 'Catálogo JSON de 25.122 B comprimido com gzip nível 5, rate limiting token-bucket, JWT HS256 em 80% (/catalog), 20% cache hit (/public). Escada: [400..4.000]. nestjx-native atingiu o teto de 4.000 RPS (right-censored).'
+          },
+          rows: [
+            { name: 'nestjs-express', rps: 800, rpsLabel: '800', p95: 0.92, p99: 1.59, ram: 79.6, cpu: 853.2 },
+            { name: 'nestjs-fastify', rps: 1600, rpsLabel: '1,600', p95: 13.74, p99: 38.22, ram: 108.6, cpu: 499.5 },
+            { name: 'nestjx (offload)', rps: 2000, rpsLabel: '2,000', p95: 6.25, p99: 18.03, ram: 135.3, cpu: 479.0 },
+            { name: 'nestjx-native', rps: 4000, rpsLabel: '4,000+', cap: true, p95: 1.19, p99: 1.41, ram: 48.2, cpu: 169.6 }
+          ]
+        },
+        edge_br: {
+          source: 'cost-efficiency-20261223T195857250308Z.json · workingTreeDirty: false',
+          callout: {
+            en: 'NestJX Native doubles Fastify RPS (2,400 vs 1,200) at 19.6 MiB RAM. NestJX Offload cuts p99 by 27x (1.19 vs 31.94 ms).',
+            pt: 'NestJX Native dobra o RPS do Fastify (2.400 vs 1.200) em 19,6 MiB de RAM. NestJX Offload reduz o p99 em 27x (1,19 vs 31,94 ms).'
+          },
+          footnote: {
+            en: '25,122 B JSON catalog compressed with Brotli level 5 (1,704 B across all 4 stacks), rate limiting, 80% HS256 JWT, 20% cache hits. Express OOM-killed at 1,200 RPS; Fastify timed out at 1,600 RPS.',
+            pt: 'Catálogo JSON de 25.122 B comprimido com Brotli nível 5 (1.704 B nas 4 stacks), rate limiting, 80% JWT HS256, 20% cache hit. Express teve OOM em 1.200 RPS; Fastify deu timeout em 1.600 RPS.'
+          },
+          rows: [
+            { name: 'nestjs-express', rps: 800, rpsLabel: '800', p95: 0.99, p99: 2.03, ram: 109.8, cpu: 961.7 },
+            { name: 'nestjs-fastify', rps: 1200, rpsLabel: '1,200', p95: 15.85, p99: 31.94, ram: 95.5, cpu: 632.7 },
+            { name: 'nestjx (offload)', rps: 1200, rpsLabel: '1,200', p95: 0.85, p99: 1.19, ram: 72.7, cpu: 676.0 },
+            { name: 'nestjx-native', rps: 2400, rpsLabel: '2,400', p95: 1.41, p99: 1.75, ram: 19.6, cpu: 343.8 }
+          ]
+        },
+        json: {
+          source: 'cost-efficiency-20261223T001112286007Z.json · workingTreeDirty: false',
+          callout: {
+            en: 'NestJX Native reaches 60,000+ RPS (3.75x+ Fastify) with 81% less RAM (16.7 vs 87.7 MiB) and 82% less CPU.',
+            pt: 'NestJX Native atinge 60.000+ RPS (3,75x+ Fastify) com 81% menos RAM (16,7 vs 87,7 MiB) e 82% menos CPU.'
+          },
+          footnote: {
+            en: 'Trivial 19 B JSON response with zero edge work. Ladder: [8k, 12k, 16k, 20k, 24k, 32k, 40k, 48k, 60k]. nestjx-native hit the 60,000 RPS cap (right-censored).',
+            pt: 'Resposta JSON trivial de 19 B sem offload de edge. Escada: [8k..60k]. nestjx-native bateu no teto de 60.000 RPS (right-censored).'
+          },
+          rows: [
+            { name: 'nestjs-express', rps: 8000, rpsLabel: '8,000', p95: 1.00, p99: 1.41, ram: 80.9, cpu: 81.9 },
+            { name: 'nestjs-fastify', rps: 16000, rpsLabel: '16,000', p95: 1.35, p99: 7.83, ram: 87.7, cpu: 48.0 },
+            { name: 'nestjx (offload)', rps: 8000, rpsLabel: '8,000', p95: 0.47, p99: 0.77, ram: 69.2, cpu: 62.4 },
+            { name: 'nestjx-native', rps: 60000, rpsLabel: '60,000+', cap: true, p95: 1.17, p99: 1.44, ram: 16.7, cpu: 8.6 }
+          ]
+        },
+        validate: {
+          source: 'cost-efficiency-20261223T004527995370Z.json · workingTreeDirty: false',
+          callout: {
+            en: 'NestJX Native delivers 32,000+ RPS (4x+ Fastify), 82% less RAM (16.6 vs 93.5 MiB) and 87% less CPU.',
+            pt: 'NestJX Native entrega 32.000+ RPS (4x+ Fastify), 82% menos RAM (16,6 vs 93,5 MiB) e 87% menos CPU.'
+          },
+          footnote: {
+            en: 'POST JSON body deserialization and schema validation. Ladder: [2k, 4k, 8k, 12k, 16k, 24k, 32k]. nestjx-native hit the 32,000 RPS cap (right-censored) at 0.95 ms p99.',
+            pt: 'Deserialização POST JSON e validação de schema. Escada: [2k..32k]. nestjx-native atingiu o teto de 32.000 RPS (right-censored) com p99 de 0,95 ms.'
+          },
+          rows: [
+            { name: 'nestjs-express', rps: 4000, rpsLabel: '4,000', p95: 0.75, p99: 1.01, ram: 93.1, cpu: 128.7 },
+            { name: 'nestjs-fastify', rps: 8000, rpsLabel: '8,000', p95: 1.12, p99: 1.90, ram: 93.5, cpu: 86.1 },
+            { name: 'nestjx (offload)', rps: 4000, rpsLabel: '4,000', p95: 0.37, p99: 0.52, ram: 74.1, cpu: 94.8 },
+            { name: 'nestjx-native', rps: 32000, rpsLabel: '32,000+', cap: true, p95: 0.73, p99: 0.95, ram: 16.6, cpu: 11.1 }
+          ]
+        },
+        compression: {
+          source: 'cost-efficiency-20261223T012659638574Z.json · workingTreeDirty: false',
+          callout: {
+            en: 'NestJX Native hits 4,000+ RPS (2x+ Fastify), 42x lower p99 (0.95 vs 40.44 ms) and 74% less CPU via zlib-rs.',
+            pt: 'NestJX Native atinge 4.000+ RPS (2x+ Fastify), p99 42x menor (0,95 vs 40,44 ms) e 74% menos CPU via zlib-rs.'
+          },
+          footnote: {
+            en: 'Pure gzip level 5 compression using zlib-rs with preallocated buffers (commit 96b221c). Ladder: [400..4,000]. nestjx-native hit the 4,000 RPS cap (right-censored).',
+            pt: 'Compressão gzip nível 5 pura usando zlib-rs com buffers pré-alocados (commit 96b221c). Escada: [400..4.000]. nestjx-native atingiu o teto de 4.000 RPS (right-censored).'
+          },
+          rows: [
+            { name: 'nestjs-express', rps: 800, rpsLabel: '800', p95: 0.84, p99: 1.71, ram: 86.9, cpu: 810.3 },
+            { name: 'nestjs-fastify', rps: 2000, rpsLabel: '2,000', p95: 10.77, p99: 40.44, ram: 115.0, cpu: 415.3 },
+            { name: 'nestjx (offload)', rps: 1600, rpsLabel: '1,600', p95: 0.65, p99: 1.47, ram: 74.1, cpu: 475.7 },
+            { name: 'nestjx-native', rps: 4000, rpsLabel: '4,000+', cap: true, p95: 0.77, p99: 0.95, ram: 61.7, cpu: 105.9 }
+          ]
+        }
+      };
+
+      const simScenarios = {
+        rate_limit: {
+          active: ['ingress'],
+          shortcircuit: 'ratelimit',
+          skipped: ['jwt', 'cache', 'handler', 'compress'],
+          status: 'HTTP 429 Too Many Requests',
+          v8: 'V8 Crossings: 0',
+          v8Zero: true,
+          explanation: {
+            en: 'Token bucket in nestjx-edge rejects the burst before reading the request body or scheduling any Node.js callback. Your NestJS event loop stays completely untouched.',
+            pt: 'O token bucket no nestjx-edge rejeita o pico antes de ler o body da requisição ou agendar callback no Node.js. O event loop do NestJS nem fica sabendo.'
+          },
+          headers: `x-request-id: 0194b8e2-9a1c-7f20\nx-ratelimit-remaining: 0\nretry-after: 1\nnestjx_edge_short_circuit_total{layer="rate_limit"} +1`
+        },
+        bad_jwt: {
+          active: ['ingress', 'ratelimit'],
+          shortcircuit: 'jwt',
+          skipped: ['cache', 'handler', 'compress'],
+          status: 'HTTP 401 Unauthorized',
+          v8: 'V8 Crossings: 0',
+          v8Zero: true,
+          explanation: {
+            en: 'Ingress strips any spoofed x-nestjx-auth-claims header. JwtAuthLayer verifies HS256/RS256/EdDSA in Rust and returns 401 immediately without crossing NAPI.',
+            pt: 'O ingress remove qualquer header x-nestjx-auth-claims falsificado. O JwtAuthLayer valida HS256/RS256/EdDSA no Rust e devolve 401 na hora sem cruzar o NAPI.'
+          },
+          headers: `x-request-id: 0194b8e2-a4d0-731b\nwww-authenticate: Bearer error="invalid_token"\nnestjx_edge_short_circuit_total{layer="jwt_auth"} +1`
+        },
+        cache_hit: {
+          active: ['ingress', 'ratelimit', 'jwt'],
+          shortcircuit: 'cache',
+          skipped: ['handler', 'compress'],
+          status: 'HTTP 200 OK (Cache HIT)',
+          v8: 'V8 Crossings: 0',
+          v8Zero: true,
+          explanation: {
+            en: 'GET /public matches an active TTL entry keyed by method + path + query + accept-encoding inside bounded dashmap memory. Served straight from Rust at sub-millisecond latency.',
+            pt: 'GET /public encontra uma entrada TTL ativa na memória limitada do dashmap. Respondido direto do Rust em menos de 1 ms sem tocar no V8.'
+          },
+          headers: `x-request-id: 0194b8e2-c901-7e8a\nx-nestjx-cache: HIT\ncontent-encoding: br\nnestjx_edge_short_circuit_total{layer="response_cache"} +1`
+        },
+        full_pass: {
+          active: ['ingress', 'ratelimit', 'jwt', 'cache', 'handler', 'compress'],
+          shortcircuit: null,
+          skipped: [],
+          status: 'HTTP 200 OK (Dispatched)',
+          v8: 'Handler: Rust Native (0 V8) or NestJS NAPI (1)',
+          v8Zero: false,
+          explanation: {
+            en: 'Valid JWT claims are injected into trusted x-nestjx-auth-claims, dispatched to your controller (NestJS or Native Rust), compressed via preallocated zlib-rs/Brotli buffers, and recorded in Prometheus.',
+            pt: 'Claims JWT válidas são injetadas em x-nestjx-auth-claims, despachadas ao controller (NestJS ou Native Rust), comprimidas via zlib-rs/Brotli pré-alocado e registradas no Prometheus.'
+          },
+          headers: `x-request-id: 0194b8e2-f103-7a44\nx-nestjx-cache: MISS\ncontent-encoding: gzip\n# TYPE nestjx_http_requests_total counter`
+        }
+      };
+
+      const cliData = {
+        new: {
+          cmd: 'nestjx new my-api',
+          out: `$ nestjx new my-api
+  ✓ Created my-api/Cargo.toml (nestjx-native)
+  ✓ Created my-api/src/main.rs (#[module], #[controller], DI)
+  ✓ Configured automatic OpenAPI 3.1 at /docs
+
+Next steps:
+  cd my-api && nestjx dev`
+        },
+        dev: {
+          cmd: 'nestjx dev',
+          out: `$ nestjx dev
+  ▸ Watching src/**/*.rs and Cargo.toml
+  ▸ Rebuilt my-api (debug)
+  ▸ NestJX Native listening on http://127.0.0.1:3001
+  ▸ OpenAPI Swagger UI ready at http://127.0.0.1:3001/docs`
+        },
+        build: {
+          cmd: 'nestjx build',
+          out: `$ nestjx build
+  ▸ Running cargo build --release --locked -p native-rest-api
+  ▸ Finished release profile [optimized]
+  ✓ Binary: target/release/native-rest-api
+  ✓ Size:   7.46 MiB (7,822,032 bytes · Linux x86_64 ELF, unstripped)`
+        }
+      };
+
+      let currentLang = 'en';
+      let currentCodeTab = 'offload';
+      let currentScenario = 'edge_gzip';
+      let currentMetric = 'rps';
+      let currentSim = 'rate_limit';
+      let currentCli = 'new';
+      let chartInstance = null;
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-text').textContent = msg;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2000);
+      }
+
+      function copyText(value) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(value).then(() => {
+            showToast(i18n[currentLang].copied);
+          }).catch(() => fallbackCopy(value));
+        } else {
+          fallbackCopy(value);
+        }
+      }
+
+      function fallbackCopy(value) {
+        const ta = document.createElement('textarea');
+        ta.value = value;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+        showToast(i18n[currentLang].copied);
+      }
+
+      function applyLanguage(lang) {
+        currentLang = lang;
+        document.documentElement.lang = lang;
+        document.getElementById('lang-en').setAttribute('aria-pressed', String(lang === 'en'));
+        document.getElementById('lang-pt').setAttribute('aria-pressed', String(lang === 'pt'));
+        document.getElementById('lang-en').className = lang === 'en'
+          ? 'rounded bg-orange-500 px-2 py-1 font-semibold text-zinc-950 transition'
+          : 'rounded px-2 py-1 text-zinc-400 transition hover:text-white';
+        document.getElementById('lang-pt').className = lang === 'pt'
+          ? 'rounded bg-orange-500 px-2 py-1 font-semibold text-zinc-950 transition'
+          : 'rounded px-2 py-1 text-zinc-400 transition hover:text-white';
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (i18n[lang][key]) {
+            el.innerHTML = i18n[lang][key];
+          }
+        });
+
+        renderCodeTab();
+        renderBenchmark();
+        renderSimulation();
+      }
+
+      function renderCodeTab() {
+        const tab = codeTabs[currentCodeTab];
+        document.getElementById('tab-offload').setAttribute('aria-selected', String(currentCodeTab === 'offload'));
+        document.getElementById('tab-native').setAttribute('aria-selected', String(currentCodeTab === 'native'));
+        document.getElementById('hero-code-view').innerHTML = tab.html;
+        document.getElementById('hero-code-caption').textContent = tab.caption[currentLang];
+        document.getElementById('hero-code-metric').textContent = tab.metric[currentLang];
+      }
+
+      function renderBenchmark() {
+        const sc = benchmarks[currentScenario];
+        document.getElementById('bench-callout').textContent = sc.callout[currentLang];
+        document.getElementById('bench-source').textContent = sc.source;
+        document.getElementById('bench-footnote').textContent = sc.footnote[currentLang];
+
+        document.querySelectorAll('.scenario-btn').forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.scenario === currentScenario));
+        });
+        document.querySelectorAll('.metric-btn').forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.metric === currentMetric));
+        });
+
+        const tbody = document.getElementById('bench-tbody');
+        tbody.innerHTML = sc.rows.map((r) => {
+          const isNative = r.name === 'nestjx-native';
+          const isOffload = r.name === 'nestjx (offload)';
+          const rowBg = isNative ? 'bg-orange-500/[0.09] text-white' : (isOffload ? 'bg-amber-500/[0.04] text-zinc-100' : 'text-zinc-400');
+          const nameColor = isNative ? 'text-orange-300 font-semibold' : (isOffload ? 'text-amber-300 font-semibold' : 'text-zinc-300');
+          const capBadge = r.cap ? '<span class="ml-1.5 rounded bg-orange-500/20 px-1.5 py-0.5 text-[10px] text-orange-300">cap</span>' : '';
+          return `<tr class="${rowBg}">
+            <td class="px-4 py-3 ${nameColor}">${r.name}</td>
+            <td class="px-4 py-3 text-right">${r.rpsLabel}${capBadge}</td>
+            <td class="px-4 py-3 text-right">${r.p95.toFixed(2)} / ${r.p99.toFixed(2)}</td>
+            <td class="px-4 py-3 text-right">${r.ram.toFixed(1)}</td>
+            <td class="px-4 py-3 text-right">${r.cpu.toFixed(1)}</td>
+          </tr>`;
+        }).join('');
+
+        const metricLabels = {
+          rps: currentLang === 'pt' ? 'RPS Máximo no SLO (maior é melhor)' : 'Max SLO RPS (higher is better)',
+          p99: currentLang === 'pt' ? 'Latência p99 em ms (menor é melhor)' : 'p99 Latency in ms (lower is better)',
+          ram: currentLang === 'pt' ? 'Memória de Pico em MiB (menor é melhor)' : 'Peak Memory in MiB (lower is better)',
+          cpu: currentLang === 'pt' ? 'CPU em segundos / 1M reqs (menor é melhor)' : 'CPU seconds / 1M requests (lower is better)'
+        };
+
+        const values = sc.rows.map((r) => r[currentMetric]);
+        const colors = [
+          'rgba(82, 82, 91, 0.8)',
+          'rgba(113, 113, 122, 0.85)',
+          'rgba(217, 119, 6, 0.85)',
+          'rgba(249, 115, 22, 0.95)'
+        ];
+
+        const ctx = document.getElementById('bench-chart').getContext('2d');
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: sc.rows.map((r) => r.name),
+            datasets: [{
+              label: metricLabels[currentMetric],
+              data: values,
+              backgroundColor: colors,
+              borderRadius: 5,
+              barPercentage: 0.56
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: true,
+                labels: { color: '#a1a1aa', font: { family: 'Inter, sans-serif', size: 12 } }
+              },
+              tooltip: {
+                backgroundColor: '#18181c',
+                borderColor: '#3f3f46',
+                borderWidth: 1,
+                titleColor: '#fafafa',
+                bodyColor: '#e4e4e7'
+              }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                grid: { color: 'rgba(255,255,255,0.05)' },
+                ticks: { color: '#a1a1aa', font: { family: 'JetBrains Mono, monospace', size: 11 } }
+              },
+              y: {
+                grid: { display: false },
+                ticks: { color: '#e4e4e7', font: { family: 'JetBrains Mono, monospace', size: 12 } }
+              }
+            }
+          }
+        });
+      }
+
+      function renderSimulation() {
+        const sim = simScenarios[currentSim];
+        ['ingress', 'ratelimit', 'jwt', 'cache', 'handler', 'compress'].forEach((id) => {
+          const el = document.getElementById('node-' + id);
+          el.classList.remove('active', 'shortcircuit', 'skipped');
+          if (sim.shortcircuit === id) {
+            el.classList.add('shortcircuit');
+          } else if (sim.active.includes(id)) {
+            el.classList.add('active');
+          } else if (sim.skipped.includes(id)) {
+            el.classList.add('skipped');
+          }
+        });
+
+        document.querySelectorAll('.sim-btn').forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.sim === currentSim));
+        });
+
+        document.getElementById('sim-status-badge').textContent = sim.status;
+        const v8Badge = document.getElementById('sim-v8-badge');
+        v8Badge.textContent = sim.v8;
+        v8Badge.className = sim.v8Zero
+          ? 'rounded border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs text-emerald-300'
+          : 'rounded border border-orange-500/30 bg-orange-500/10 px-2.5 py-0.5 font-mono text-xs text-orange-300';
+
+        document.getElementById('sim-explanation').textContent = sim.explanation[currentLang];
+        document.getElementById('sim-headers').textContent = sim.headers;
+      }
+
+      function renderCli() {
+        document.getElementById('cli-output').textContent = cliData[currentCli].out;
+        document.querySelectorAll('.cli-btn').forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.cli === currentCli));
+        });
+      }
+
+      // Listeners
+      document.getElementById('lang-en').addEventListener('click', () => applyLanguage('en'));
+      document.getElementById('lang-pt').addEventListener('click', () => applyLanguage('pt'));
+
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+        const menu = document.getElementById('mobile-menu');
+        const btn = document.getElementById('mobile-menu-btn');
+        const expanded = !menu.classList.contains('hidden');
+        menu.classList.toggle('hidden');
+        btn.setAttribute('aria-expanded', String(!expanded));
+      });
+      document.querySelectorAll('.mobile-link').forEach((link) => {
+        link.addEventListener('click', () => {
+          document.getElementById('mobile-menu').classList.add('hidden');
+          document.getElementById('mobile-menu-btn').setAttribute('aria-expanded', 'false');
+        });
+      });
+
+      document.getElementById('tab-offload').addEventListener('click', () => {
+        currentCodeTab = 'offload';
+        renderCodeTab();
+      });
+      document.getElementById('tab-native').addEventListener('click', () => {
+        currentCodeTab = 'native';
+        renderCodeTab();
+      });
+      document.getElementById('code-copy-btn').addEventListener('click', () => {
+        copyText(codeTabs[currentCodeTab].raw);
+      });
+
+      document.querySelectorAll('.scenario-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentScenario = btn.dataset.scenario;
+          renderBenchmark();
+        });
+      });
+      document.querySelectorAll('.metric-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentMetric = btn.dataset.metric;
+          renderBenchmark();
+        });
+      });
+      document.querySelectorAll('.sim-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentSim = btn.dataset.sim;
+          renderSimulation();
+        });
+      });
+      document.querySelectorAll('.cli-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentCli = btn.dataset.cli;
+          renderCli();
+        });
+      });
+      document.getElementById('cli-copy-btn').addEventListener('click', () => {
+        copyText(cliData[currentCli].cmd);
+      });
+
+      renderCli();
+      applyLanguage('en');
+    })();
+  </script>
+</body>
+</html>

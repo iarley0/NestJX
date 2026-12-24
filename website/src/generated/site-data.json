@@ -1,0 +1,519 @@
+{
+  "version": "0.7.0",
+  "binary": {
+    "bytes": 7822032,
+    "bytesFormatted": "7,822,032",
+    "bytesFormattedPt": "7.822.032",
+    "kib": "7638.70",
+    "mib": 7.46,
+    "mibEn": "7.46",
+    "mibPt": "7,46",
+    "cliSizeLine": "Size:   7822032 bytes (7638.70 KiB / 7.45 MiB)",
+    "path": "target/release/native-rest-api"
+  },
+  "crates": [
+    {
+      "id": "nestjx-cli",
+      "deps": []
+    },
+    {
+      "id": "nestjx-core",
+      "deps": []
+    },
+    {
+      "id": "nestjx-di",
+      "deps": []
+    },
+    {
+      "id": "nestjx-edge",
+      "deps": [
+        "nestjx-core"
+      ]
+    },
+    {
+      "id": "nestjx-http",
+      "deps": [
+        "nestjx-core",
+        "nestjx-edge",
+        "nestjx-router"
+      ]
+    },
+    {
+      "id": "nestjx-macros",
+      "deps": []
+    },
+    {
+      "id": "nestjx-napi",
+      "deps": [
+        "nestjx-core",
+        "nestjx-edge",
+        "nestjx-http",
+        "nestjx-router"
+      ]
+    },
+    {
+      "id": "nestjx-native",
+      "deps": [
+        "nestjx-core",
+        "nestjx-di",
+        "nestjx-edge",
+        "nestjx-http",
+        "nestjx-macros",
+        "nestjx-router"
+      ]
+    },
+    {
+      "id": "nestjx-router",
+      "deps": [
+        "nestjx-core"
+      ]
+    }
+  ],
+  "benchmarks": {
+    "scenarios": [
+      {
+        "id": "edge_gzip",
+        "sourceFile": "cost-efficiency-20261223T195857250308Z.json",
+        "sourceUrl": "https://github.com/iarley0/NestJX/blob/main/benchmarks/results/cost-efficiency-20261223T195857250308Z.json",
+        "commit": "91f82ba",
+        "nestjxVersion": "0.6.0",
+        "workingTreeDirty": false,
+        "ladderRates": [
+          400,
+          800,
+          1200,
+          1600,
+          2000,
+          2400,
+          3200,
+          4000
+        ],
+        "ladderLabel": "400 → 4,000 RPS",
+        "samplesPassed": 57,
+        "samplesTotal": 66,
+        "rows": [
+          {
+            "adapter": "nestjs-express",
+            "label": "nestjs-express",
+            "rps": 800,
+            "cap": false,
+            "p95": 0.92,
+            "p99": 1.59,
+            "ram": 79.6,
+            "cpu": 853.2,
+            "nextStepRps": 1200,
+            "nextStepPassed": 0,
+            "nextStepTotal": 3,
+            "nextStepErrors": 0,
+            "nextStepTimeouts": 0,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjs-fastify",
+            "label": "nestjs-fastify",
+            "rps": 1600,
+            "cap": false,
+            "p95": 13.74,
+            "p99": 38.22,
+            "ram": 108.6,
+            "cpu": 499.5,
+            "nextStepRps": 2000,
+            "nextStepPassed": 0,
+            "nextStepTotal": 3,
+            "nextStepErrors": 891,
+            "nextStepTimeouts": 891,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjx",
+            "label": "nestjx (offload)",
+            "rps": 2000,
+            "cap": false,
+            "p95": 6.25,
+            "p99": 18.03,
+            "ram": 135.3,
+            "cpu": 479,
+            "nextStepRps": 2400,
+            "nextStepPassed": 0,
+            "nextStepTotal": 3,
+            "nextStepErrors": 967,
+            "nextStepTimeouts": 0,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjx-native",
+            "label": "nestjx-native",
+            "rps": 4000,
+            "cap": true,
+            "p95": 1.19,
+            "p99": 1.41,
+            "ram": 48.2,
+            "cpu": 169.6,
+            "nextStepRps": null,
+            "nextStepPassed": null,
+            "nextStepTotal": null,
+            "nextStepErrors": 0,
+            "nextStepTimeouts": 0,
+            "nextStepOom": false
+          }
+        ]
+      },
+      {
+        "id": "edge_br",
+        "sourceFile": "cost-efficiency-20261223T195857250308Z.json",
+        "sourceUrl": "https://github.com/iarley0/NestJX/blob/main/benchmarks/results/cost-efficiency-20261223T195857250308Z.json",
+        "commit": "91f82ba",
+        "nestjxVersion": "0.6.0",
+        "workingTreeDirty": false,
+        "ladderRates": [
+          400,
+          800,
+          1200,
+          1600,
+          2000,
+          2400,
+          3200
+        ],
+        "ladderLabel": "400 → 3,200 RPS",
+        "samplesPassed": 42,
+        "samplesTotal": 54,
+        "rows": [
+          {
+            "adapter": "nestjs-express",
+            "label": "nestjs-express",
+            "rps": 800,
+            "cap": false,
+            "p95": 0.99,
+            "p99": 2.03,
+            "ram": 109.8,
+            "cpu": 961.7,
+            "nextStepRps": 1200,
+            "nextStepPassed": 0,
+            "nextStepTotal": 3,
+            "nextStepErrors": null,
+            "nextStepTimeouts": null,
+            "nextStepOom": true
+          },
+          {
+            "adapter": "nestjs-fastify",
+            "label": "nestjs-fastify",
+            "rps": 1200,
+            "cap": false,
+            "p95": 15.85,
+            "p99": 31.94,
+            "ram": 95.5,
+            "cpu": 632.7,
+            "nextStepRps": 1600,
+            "nextStepPassed": 0,
+            "nextStepTotal": 3,
+            "nextStepErrors": 727,
+            "nextStepTimeouts": 727,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjx",
+            "label": "nestjx (offload)",
+            "rps": 1200,
+            "cap": false,
+            "p95": 0.85,
+            "p99": 1.19,
+            "ram": 72.7,
+            "cpu": 676,
+            "nextStepRps": 1600,
+            "nextStepPassed": 0,
+            "nextStepTotal": 3,
+            "nextStepErrors": 479,
+            "nextStepTimeouts": 0,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjx-native",
+            "label": "nestjx-native",
+            "rps": 2400,
+            "cap": false,
+            "p95": 1.41,
+            "p99": 1.75,
+            "ram": 19.6,
+            "cpu": 343.8,
+            "nextStepRps": 3200,
+            "nextStepPassed": 0,
+            "nextStepTotal": 3,
+            "nextStepErrors": 0,
+            "nextStepTimeouts": 0,
+            "nextStepOom": false
+          }
+        ]
+      },
+      {
+        "id": "json",
+        "sourceFile": "cost-efficiency-20261223T001112286007Z.json",
+        "sourceUrl": "https://github.com/iarley0/NestJX/blob/main/benchmarks/results/cost-efficiency-20261223T001112286007Z.json",
+        "commit": "96b221c",
+        "nestjxVersion": "0.6.0",
+        "workingTreeDirty": false,
+        "ladderRates": [
+          8000,
+          12000,
+          16000,
+          20000,
+          24000,
+          32000,
+          40000,
+          48000,
+          60000
+        ],
+        "ladderLabel": "8k → 60k RPS",
+        "samplesPassed": 46,
+        "samplesTotal": 51,
+        "rows": [
+          {
+            "adapter": "nestjs-express",
+            "label": "nestjs-express",
+            "rps": 8000,
+            "cap": false,
+            "p95": 1,
+            "p99": 1.41,
+            "ram": 80.9,
+            "cpu": 81.9,
+            "nextStepRps": 12000,
+            "nextStepPassed": 2,
+            "nextStepTotal": 3,
+            "nextStepErrors": 18,
+            "nextStepTimeouts": 18,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjs-fastify",
+            "label": "nestjs-fastify",
+            "rps": 16000,
+            "cap": false,
+            "p95": 1.35,
+            "p99": 7.83,
+            "ram": 87.7,
+            "cpu": 48,
+            "nextStepRps": 20000,
+            "nextStepPassed": 0,
+            "nextStepTotal": 3,
+            "nextStepErrors": 1764,
+            "nextStepTimeouts": 1764,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjx",
+            "label": "nestjx (offload)",
+            "rps": 8000,
+            "cap": false,
+            "p95": 0.47,
+            "p99": 0.77,
+            "ram": 69.2,
+            "cpu": 62.4,
+            "nextStepRps": 12000,
+            "nextStepPassed": 2,
+            "nextStepTotal": 3,
+            "nextStepErrors": 723,
+            "nextStepTimeouts": 0,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjx-native",
+            "label": "nestjx-native",
+            "rps": 60000,
+            "cap": true,
+            "p95": 1.17,
+            "p99": 1.44,
+            "ram": 16.7,
+            "cpu": 8.6,
+            "nextStepRps": null,
+            "nextStepPassed": null,
+            "nextStepTotal": null,
+            "nextStepErrors": 0,
+            "nextStepTimeouts": 0,
+            "nextStepOom": false
+          }
+        ]
+      },
+      {
+        "id": "validate",
+        "sourceFile": "cost-efficiency-20261223T004527995370Z.json",
+        "sourceUrl": "https://github.com/iarley0/NestJX/blob/main/benchmarks/results/cost-efficiency-20261223T004527995370Z.json",
+        "commit": "f843413",
+        "nestjxVersion": "0.6.0",
+        "workingTreeDirty": false,
+        "ladderRates": [
+          2000,
+          4000,
+          8000,
+          12000,
+          16000,
+          24000,
+          32000
+        ],
+        "ladderLabel": "2k → 32k RPS",
+        "samplesPassed": 43,
+        "samplesTotal": 51,
+        "rows": [
+          {
+            "adapter": "nestjs-express",
+            "label": "nestjs-express",
+            "rps": 4000,
+            "cap": false,
+            "p95": 0.75,
+            "p99": 1.01,
+            "ram": 93.1,
+            "cpu": 128.7,
+            "nextStepRps": 8000,
+            "nextStepPassed": 0,
+            "nextStepTotal": 3,
+            "nextStepErrors": 3283,
+            "nextStepTimeouts": 3283,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjs-fastify",
+            "label": "nestjs-fastify",
+            "rps": 8000,
+            "cap": false,
+            "p95": 1.12,
+            "p99": 1.9,
+            "ram": 93.5,
+            "cpu": 86.1,
+            "nextStepRps": 12000,
+            "nextStepPassed": 0,
+            "nextStepTotal": 3,
+            "nextStepErrors": 5960,
+            "nextStepTimeouts": 5960,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjx",
+            "label": "nestjx (offload)",
+            "rps": 4000,
+            "cap": false,
+            "p95": 0.37,
+            "p99": 0.52,
+            "ram": 74.1,
+            "cpu": 94.8,
+            "nextStepRps": 8000,
+            "nextStepPassed": 1,
+            "nextStepTotal": 3,
+            "nextStepErrors": 206,
+            "nextStepTimeouts": 0,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjx-native",
+            "label": "nestjx-native",
+            "rps": 32000,
+            "cap": true,
+            "p95": 0.73,
+            "p99": 0.95,
+            "ram": 16.6,
+            "cpu": 11.1,
+            "nextStepRps": null,
+            "nextStepPassed": null,
+            "nextStepTotal": null,
+            "nextStepErrors": 0,
+            "nextStepTimeouts": 0,
+            "nextStepOom": false
+          }
+        ]
+      },
+      {
+        "id": "compression",
+        "sourceFile": "cost-efficiency-20261223T012659638574Z.json",
+        "sourceUrl": "https://github.com/iarley0/NestJX/blob/main/benchmarks/results/cost-efficiency-20261223T012659638574Z.json",
+        "commit": "d4a53f1",
+        "nestjxVersion": "0.6.0",
+        "workingTreeDirty": false,
+        "ladderRates": [
+          400,
+          800,
+          1200,
+          1600,
+          2000,
+          2400,
+          3200,
+          4000
+        ],
+        "ladderLabel": "400 → 4,000 RPS",
+        "samplesPassed": 63,
+        "samplesTotal": 66,
+        "rows": [
+          {
+            "adapter": "nestjs-express",
+            "label": "nestjs-express",
+            "rps": 800,
+            "cap": false,
+            "p95": 0.84,
+            "p99": 1.71,
+            "ram": 86.9,
+            "cpu": 810.3,
+            "nextStepRps": 1200,
+            "nextStepPassed": 2,
+            "nextStepTotal": 3,
+            "nextStepErrors": 0,
+            "nextStepTimeouts": 0,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjs-fastify",
+            "label": "nestjs-fastify",
+            "rps": 2000,
+            "cap": false,
+            "p95": 10.77,
+            "p99": 40.44,
+            "ram": 115,
+            "cpu": 415.3,
+            "nextStepRps": 2400,
+            "nextStepPassed": 2,
+            "nextStepTotal": 3,
+            "nextStepErrors": 51,
+            "nextStepTimeouts": 51,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjx",
+            "label": "nestjx (offload)",
+            "rps": 1600,
+            "cap": false,
+            "p95": 0.65,
+            "p99": 1.47,
+            "ram": 74.1,
+            "cpu": 475.7,
+            "nextStepRps": 2000,
+            "nextStepPassed": 2,
+            "nextStepTotal": 3,
+            "nextStepErrors": 1,
+            "nextStepTimeouts": 0,
+            "nextStepOom": false
+          },
+          {
+            "adapter": "nestjx-native",
+            "label": "nestjx-native",
+            "rps": 4000,
+            "cap": true,
+            "p95": 0.77,
+            "p99": 0.95,
+            "ram": 61.7,
+            "cpu": 105.9,
+            "nextStepRps": null,
+            "nextStepPassed": null,
+            "nextStepTotal": null,
+            "nextStepErrors": 0,
+            "nextStepTimeouts": 0,
+            "nextStepOom": false
+          }
+        ]
+      }
+    ],
+    "benchNestjxVersions": [
+      "0.6.0"
+    ],
+    "commitRange": "96b221c–91f82ba",
+    "env": {
+      "node": "v24.24.0",
+      "nestjs": "12.7.2",
+      "rustc": "1.100.1"
+    }
+  }
+}

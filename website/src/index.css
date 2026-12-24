@@ -1,0 +1,192 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-obsidian: #0b0b0d;
+  --color-surface: #111114;
+  --color-surface-elevated: #16161a;
+  --color-surface-sunken: #08080a;
+  --color-ink: #f4f3ef;
+  --color-ink-muted: #9b9aa2;
+  --color-ink-subtle: #66656e;
+  --color-rust: #f26522;
+  --color-rust-bright: #ff7e42;
+  --color-rust-soft: rgba(242, 101, 34, 0.14);
+  --color-verdigris: #2dd4bf;
+  --color-amber-bridge: #eab308;
+  --color-hairline: rgba(244, 243, 239, 0.08);
+  --color-hairline-strong: rgba(244, 243, 239, 0.16);
+
+  --color-background: #0b0b0d;
+  --color-foreground: #f4f3ef;
+  --color-border: rgba(244, 243, 239, 0.08);
+  --color-ring: rgba(242, 101, 34, 0.55);
+}
+
+:root {
+  color-scheme: dark;
+  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-quint: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: #0b0b0d;
+    color: #f4f3ef;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #0b0b0d;
+    color: #f4f3ef;
+    overflow-x: clip;
+    min-width: 320px;
+  }
+
+  code,
+  pre,
+  kbd {
+    font-family: var(--font-mono);
+  }
+
+  ::selection {
+    background-color: rgba(242, 101, 34, 0.28);
+    color: #fff7ed;
+  }
+
+  button,
+  a {
+    outline-color: rgba(242, 101, 34, 0.65);
+  }
+}
+
+/* Tactile micro-surfaces (static — zero GPU animation overhead) */
+.foundry-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  opacity: 0.028;
+}
+
+.datum-grid {
+  background-image:
+    linear-gradient(to right, rgba(244, 243, 239, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 243, 239, 0.032) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 85% 78% at 50% 42%, black 35%, transparent 100%);
+}
+
+.monolith-surface {
+  background: linear-gradient(180deg, rgba(24, 24, 29, 0.96) 0%, rgba(15, 15, 18, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(244, 243, 239, 0.085),
+    inset 0 0 0 1px rgba(244, 243, 239, 0.075),
+    0 24px 60px -24px rgba(0, 0, 0, 0.85),
+    0 4px 16px -6px rgba(0, 0, 0, 0.55);
+}
+
+.cap-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    rgba(255, 255, 255, 0.22) 4px,
+    rgba(255, 255, 255, 0.22) 5.5px
+  );
+}
+
+/* Tactile press feedback (Emil Kowalski design engineering rule) */
+.pressable {
+  transition:
+    transform 140ms var(--ease-out-expo),
+    background-color 160ms var(--ease-out-expo),
+    border-color 160ms var(--ease-out-expo),
+    color 160ms var(--ease-out-expo);
+}
+
+.pressable:active {
+  transform: scale(0.97);
+}
+
+/* Syntax palette — warm foundry metals on obsidian */
+.tok-kw {
+  color: #ff8c57;
+}
+.tok-ty {
+  color: #f4f3ef;
+  font-weight: 500;
+}
+.tok-str {
+  color: #7ee2c8;
+}
+.tok-fn {
+  color: #a9c7ff;
+}
+.tok-attr {
+  color: #f5b961;
+}
+.tok-num {
+  color: #d6c5ff;
+}
+.tok-cmt {
+  color: #6f6e77;
+  font-style: italic;
+}
+.tok-op {
+  color: #a1a0a8;
+}
+.tok-plain {
+  color: #d9d8d3;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbar polish */
+.code-scroll::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+.code-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.code-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.code-scroll::-webkit-scrollbar-thumb {
+  background: rgba(244, 243, 239, 0.14);
+  border-radius: 999px;
+}
+.code-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 243, 239, 0.26);
+}
+
+/* Respect user motion preferences — remove travel/scale, retain crisp opacity fade */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .pressable:active {
+    transform: none;
+  }
+
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.15s !important;
+    animation-duration: 0.2s !important;
+  }
+}
