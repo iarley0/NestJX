@@ -4,6 +4,7 @@
 graphify-out/
 node_modules/
 dist/
+website/
 *.node
 packages/native/binding.d.ts
 /packages/native/npm/
