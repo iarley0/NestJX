@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/iarley0/NestJX/compare/v0.7.0...v0.7.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **build:** remove machine-local cargo target-dir ([612cebc](https://github.com/iarley0/NestJX/commit/612cebc338dbe0d7bd8c75e621e5fc76db1329c7))
+
 ## [0.7.0](https://github.com/iarley0/NestJX/compare/v0.6.0...v0.7.0) (2026-12-23)
 
 
