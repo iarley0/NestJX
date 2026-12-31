@@ -1,2 +1,2 @@
-[build]
-target-dir = "/mnt/linux-data/NestJX/target"
+# Machine-local Cargo overrides (e.g. target-dir) should be set via
+# CARGO_TARGET_DIR or an untracked local config, not committed here.
