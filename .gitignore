@@ -2,7 +2,8 @@
 .ohmyrust/
 .serena/
 graphify-out/
-node_modules/
+node_modules/*
+node_modules
 dist/
 website/
 *.node
